@@ -1196,15 +1196,15 @@ function computeBalance(index){
   let tithe = { amount: null, pct: state.settings.tithePercentDefault };
 
   // Extra / off-schedule income (e.g. off-duty pay) — shown above tithing. Only counts toward
-  // the default actual-balance total once marked received.
+  // available funds once marked received, not the starting balance.
   const extraIncomeEntries = state.extraIncome.filter(e => periodIndexForDate(fromISO(e.date)) === index);
   const appliedExtraIncomeTotal = extraIncomeEntries.filter(e => e.received).reduce((sum, e) => sum + e.amount, 0);
 
-  // "Actual balance" is the single real-money starting point: income + received extra income
+  // "Actual balance" is the single real-money starting point: paycheck income
   // by default, but directly editable to reflect whatever's really in checking (already spent
   // something, an overdraft, a pending charge, etc.). Tithing always calculates off real income,
   // never off this balance.
-  const defaultActualBalance = income !== null ? income + appliedExtraIncomeTotal : null;
+  const defaultActualBalance = income !== null ? income : null;
   const actualBalance = (income !== null && pd.checkingBalance !== null && pd.checkingBalance !== undefined)
     ? pd.checkingBalance : defaultActualBalance;
 
@@ -1214,7 +1214,7 @@ function computeBalance(index){
   if(balanceIsSnapshot&&!pd.checkingBaseline){pd.checkingBaseline={...activity};state.periods[periodKey(index)]=pd;}
   const baseline=balanceIsSnapshot?pd.checkingBaseline:null;
   const snapshotAdjustment=baseline?-baseline.extraIncomeTotal:0;
-  let remaining = actualBalance !== null ? actualBalance+snapshotAdjustment+(balanceIsSnapshot?appliedExtraIncomeTotal:0) : 0;
+  let remaining = actualBalance !== null ? actualBalance+snapshotAdjustment+appliedExtraIncomeTotal : 0;
   let projectedRemaining = actualBalance !== null ? remaining : (estIncome !== null ? estIncome : null);
 
   if (income !== null) {
@@ -1228,7 +1228,7 @@ function computeBalance(index){
   }
 
   extraIncomeEntries.forEach(e => {
-    // Already folded into actualBalance above once received — shown here for the record only,
+    // Already included in remaining above once received — shown here for the record only,
     // not added to remaining a second time.
     rows.push({ label: `${e.label || "Extra income"} — ${fmtDate(fromISO(e.date))}`, amt: e.amount, applied: e.received, key: "extraincome_" + e.id, isExtraIncome: true });
   });
