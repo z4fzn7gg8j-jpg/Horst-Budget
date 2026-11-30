@@ -1873,7 +1873,7 @@ function openEditPayDateModal(index){
 /* ---------- Add-to-paycheck modal ---------- */
 
 function openAddToPaycheckModal(periodIndex){
-  const eligible = state.bills.filter(b => b.active && !isAnnualish(b)).sort((a,b)=>a.name.localeCompare(b.name));
+  const eligible = state.bills.filter(b => b.active).sort((a,b)=>a.name.localeCompare(b.name));
   openModal(`
     <h3 class="modal-title">Add a bill to this paycheck</h3>
     ${eligible.length ? `<div class="field"><label>Bill</label><select id="addBillSelect" class="select-input" size="${Math.min(8, Math.max(3, eligible.length))}" style="max-height:45vh;overflow-y:auto;">${eligible.map(b=>`<option value="${b.id}">${b.name}</option>`).join("")}</select><div class="muted-note" style="margin-top:6px;">Scroll the list to see every bill.</div></div>` : `<p class="muted-note">There are no active paycheck bills to add.</p>`}
