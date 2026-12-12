@@ -12,10 +12,10 @@ create unique index byu_one_open_session on public.byu_stadium_sessions(owner_id
 create table public.byu_stadium_messages (
  id bigint generated always as identity primary key,
  session_id uuid not null references public.byu_stadium_sessions(id) on delete cascade,
- to_role text not null check(to_role in ('host','projector','guest')),
+ to_role text not null check(to_role in ('host','projector','guest','reaction')),
  to_id uuid,
  from_id uuid not null,
- kind text not null check(kind in ('activity','leave','command','signal')),
+ kind text not null check(kind in ('activity','leave','command','signal','reaction-status')),
  payload jsonb not null check(octet_length(payload::text)<65000),
  created_at timestamptz not null default now()
 );

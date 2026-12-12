@@ -31,36 +31,36 @@ if(b.op==='open'){
  if(!rows[0]){try{rows=await db('byu_stadium_sessions','','POST',{owner_id:uid})}catch{rows=await db('byu_stadium_sessions',qs({owner_id:'eq.'+uid,closed_at:'is.null',expires_at:'gt.'+now,limit:'1'}))}}
  const s=rows[0];if(!s)fail(503,'Could not open stadium');const exp=Date.parse(s.expires_at);
  await db('byu_stadium_messages',qs({created_at:'lt.'+new Date(Date.now()-120000).toISOString()}),'DELETE');
- const role=b.role==='projector'?'projector':'host';
- out={sid:s.id,token:await issue(s.id,role,role==='host'?uid:s.id,exp),invite:await issue(s.id,'invite',s.id,exp),projector:role==='host'?await issue(s.id,'projector',s.id,exp):null};
+ const role=['projector','reaction'].includes(b.role)?b.role:'host';
+ out={sid:s.id,token:await issue(s.id,role,role==='host'?uid:role==='reaction'?uid:s.id,exp),invite:await issue(s.id,'invite',s.id,exp),projector:role==='host'?await issue(s.id,'projector',s.id,exp):null,reaction:role==='host'?await issue(s.id,'reaction',uid,exp):null};
 }else if(b.op==='join'){
  const p=await verify(b.invite,['invite']);const s=await session(p.sid);out={sid:p.sid,member:crypto.randomUUID()};out.token=await issue(p.sid,'guest',out.member,Date.parse(s.expires_at));
 }else{
- const p=await verify(b.token,['host','projector','guest']);const s=await session(p.sid);
+ const p=await verify(b.token,['host','projector','guest','reaction']);const s=await session(p.sid);
  if(b.op==='session'){out={sid:p.sid,role:p.role,member:p.id,invite:p.role==='projector'||p.role==='host'?await issue(p.sid,'invite',p.sid,p.exp):null};}
  else if(b.op==='poll'){
  const after=Number(b.after||0);if(!Number.isSafeInteger(after)||after<0)fail(400,'Invalid cursor');
  const q={session_id:'eq.'+p.sid,to_role:'eq.'+p.role,id:'gt.'+after,created_at:'gt.'+new Date(Date.now()-120000).toISOString(),order:'id.asc',limit:'100',select:'id,from_id,kind,payload'};
- if(p.role==='guest')q.to_id='eq.'+p.id;
+ if(p.role==='guest'||p.role==='reaction')q.to_id='eq.'+p.id;
  out={messages:await db('byu_stadium_messages',qs(q))};
  }else if(b.op==='send'){
  const k=b.kind,a=b.payload||{};
  if(p.role==='host'&&k==='command'){
  if(!actions.includes(a.action)||(['cue','sound'].includes(a.action)&&!cues.includes(a.key)))fail(400,'Invalid command');
- await relay(p,k,{action:a.action,key:a.key||null,value:!!a.value},'projector');
+ const v=a.config||{};const config={duration:Number.isInteger(v.duration)&&v.duration>=0&&v.duration<=120?v.duration:undefined,graphic:typeof v.graphic==='string'&&(/^IMG_\d{4}(?:\(1\))?$/.test(v.graphic)||v.graphic==='rotate')?v.graphic:undefined,sound:cues.includes(v.sound)||v.sound==='none'?v.sound:undefined,animation:['default','confetti','none'].includes(v.animation)?v.animation:undefined,capture:typeof v.capture==='boolean'?v.capture:undefined,replay:typeof v.replay==='boolean'?v.replay:undefined,returnTo:v.returnTo==='billboard'?'billboard':'activity'};await relay(p,k,{action:a.action,key:a.key||null,value:!!a.value,config},'projector');
  }else if(p.role==='guest'&&(k==='activity'||k==='leave')){
  const payload=k==='activity'?validateActivity(b,p):{id:a.id,member:p.id};if(!uuid.test(payload.id))fail(400,'Invalid activity');
  await db('byu_stadium_messages','','POST',['host','projector'].map(to_role=>({session_id:p.sid,from_id:p.id,to_role,kind:k,payload})));
- }else if(k==='signal'&&(p.role==='guest'||p.role==='projector')){
+ }else if(k==='reaction-status'&&p.role==='reaction'){await relay(p,k,{active:!!a.active},'host');}else if(k==='signal'&&['guest','projector','reaction'].includes(p.role)){
  const description=a.description;if(!description||!['offer','answer'].includes(description.type)||typeof description.sdp!=='string'||description.sdp.length>60000)fail(400,'Invalid signal');
- if(p.role==='guest'&&description.type==='offer')await relay(p,k,{description},'projector');
- else if(p.role==='projector'&&description.type==='answer'&&uuid.test(a.target))await relay(p,k,{description},'guest',a.target);
+ if(['guest','reaction'].includes(p.role)&&description.type==='offer')await relay(p,k,{description,reaction:p.role==='reaction'},'projector');
+ else if(p.role==='projector'&&description.type==='answer'&&uuid.test(a.target))await relay(p,k,{description},a.target===owner?'reaction':'guest',a.target);
  else fail(403,'Signal direction denied');
  }else fail(403,'Action not permitted');out={ok:true};
  }else if(b.op==='score'){
  if(p.role!=='guest')fail(403,'Guest only');const a=validateActivity(b,p);if(!games.includes(a.kind)||!a.finished||a.score==null)fail(400,'Completed game required');
  const existing=await db('byu_stadium_scores',qs({session_id:'eq.'+p.sid,activity_id:'eq.'+a.id,limit:'1'}));if(!existing.length)await db('byu_stadium_scores','','POST',{session_id:p.sid,activity_id:a.id,guest_id:p.id,nickname:a.name,game:a.kind,duration:a.duration,score:a.score});else if(existing[0].guest_id!==p.id)fail(403,'Score owner mismatch');out={ok:true};
- }else if(b.op==='scores'){
+ }else if(b.op==='scores'){if(p.role==='reaction')fail(403,'Camera has no leaderboard access');
  const ids=await db('byu_stadium_sessions',qs({owner_id:'eq.'+s.owner_id,select:'id',order:'created_at.desc',limit:'100'}));const filter='in.('+ids.map(x=>x.id).join(',')+')';
  const fields='nickname,game,duration,score,created_at';
  out={today:await db('byu_stadium_scores',qs({session_id:'eq.'+p.sid,select:fields,order:'score.desc',limit:'100'})),all:await db('byu_stadium_scores',qs({session_id:filter,select:fields,order:'score.desc',limit:'100'}))};
