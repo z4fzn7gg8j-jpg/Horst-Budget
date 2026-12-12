@@ -1,0 +1,2 @@
+# Wireless release candidate
+Host/projector direct WebRTC file transfers with bounded chunks and projector storage acknowledgement; no cloud media storage. Guest queue isolation, media reconnect attempts, device heartbeat status, preview and emergency display controls. Relay config enabled in this branch only, requires updated relay deployed before publishing. Syntax checks only; no actual device or ESPN tests. No TURN, so direct same-Wi-Fi connectivity is required. Alexa and lighting require user's setup. Free tier usage not guaranteed.
