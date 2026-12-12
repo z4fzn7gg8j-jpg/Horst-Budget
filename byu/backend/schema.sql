@@ -40,4 +40,14 @@ revoke all on public.byu_stadium_sessions,public.byu_stadium_messages,public.byu
 revoke all on sequence public.byu_stadium_messages_id_seq from public,anon,authenticated;
 grant select,insert,update,delete on public.byu_stadium_sessions,public.byu_stadium_messages,public.byu_stadium_scores to service_role;
 grant usage,select on sequence public.byu_stadium_messages_id_seq to service_role;
+create table public.byu_stadium_config (
+ singleton boolean primary key default true check(singleton),
+ owner_id uuid not null,
+ signing_key text not null check(length(signing_key)>=64)
+);
+alter table public.byu_stadium_config enable row level security;
+revoke all on public.byu_stadium_config from public,anon,authenticated;
+grant select on public.byu_stadium_config to service_role;
+insert into public.byu_stadium_config(singleton,owner_id,signing_key)
+values(true,(select user_id from public.horst_budget_members where role='owner' and active=true),encode(extensions.gen_random_bytes(32),'hex'));
 commit;

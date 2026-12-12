@@ -1,6 +1,6 @@
 // Deno Edge Function. All requests authenticated in this handler; no browser service-role access.
 // Set verify_jwt=false for this function only, because guests use signed stadium capabilities.
-const url=Deno.env.get('SUPABASE_URL')||'', service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'', secret=Deno.env.get('BYU_SESSION_SECRET')||'', owner=Deno.env.get('BYU_HOST_USER_ID')||'';
+const url=Deno.env.get('SUPABASE_URL')||'';let service='';try{service=JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')||'{}').default||''}catch{}service=service||Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';let secret='',owner='',configTask=null;
 const origin=Deno.env.get('BYU_ALLOWED_ORIGIN')||'https://horstbudget.netlify.app';
 const enc=new TextEncoder(), dec=new TextDecoder(), uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const games=['Cosmo Run','End Zone Dash','Cougar Tail Chase'];
@@ -14,29 +14,33 @@ const unb64=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c
 async function key(){return crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])}
 async function issue(sid,role,id,exp){const body=b64(enc.encode(JSON.stringify({sid,role,id,exp})));return body+'.'+b64(new Uint8Array(await crypto.subtle.sign('HMAC',await key(),enc.encode(body))))}
 async function verify(t,roles){if(typeof t!=='string'||t.length>1024)fail(401,'Session required');try{const [body,signature,...extra]=t.split('.');if(extra.length||!await crypto.subtle.verify('HMAC',await key(),unb64(signature),enc.encode(body)))fail(401,'Invalid invitation');const p=JSON.parse(dec.decode(unb64(body)));if(!uuid.test(p.sid)||!uuid.test(p.id)||!roles.includes(p.role)||!Number.isFinite(p.exp)||p.exp<=Date.now())fail(401,'Session expired');return p}catch(e){if(e.status)throw e;fail(401,'Invalid session')}}
-async function db(table,query='',method='GET',body){const r=await fetch(url+'/rest/v1/'+table+'?'+query,{method,headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json',Prefer:'return=representation'},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok){await r.text();fail(503,'Stadium storage unavailable')}return r.status===204?[]:await r.json()}
+async function db(table,query='',method='GET',body){const r=await fetch(url+'/rest/v1/'+table+'?'+query,{method,headers:{apikey:service,...(service.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+service}),'Content-Type':'application/json',Prefer:'return=representation'},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok){await r.text();fail(503,'Stadium storage unavailable')}return r.status===204?[]:await r.json()}
 const qs=o=>new URLSearchParams(o).toString();
+async function loadConfig(){if(secret&&owner)return;if(!configTask)configTask=(async()=>{const rows=await db('byu_stadium_config',qs({singleton:'eq.true',select:'owner_id,signing_key',limit:'1'}));const row=rows[0];if(!row||!uuid.test(row.owner_id)||typeof row.signing_key!=='string'||row.signing_key.length<64)fail(503,'Stadium service not configured');secret=row.signing_key;owner=row.owner_id})();try{await configTask}finally{configTask=null}}
+async function rate(bucket,limit){if(await db('rpc/byu_stadium_rate_check','','POST',{p_bucket:bucket,p_limit:limit})!==true)fail(429,'Stadium busy; try again shortly')}
+async function guard(p,limit=150){await rate('global',1800);await rate(p.role+':'+p.id,limit)}
+
 async function session(sid){const a=await db('byu_stadium_sessions',qs({id:'eq.'+sid,closed_at:'is.null',expires_at:'gt.'+new Date().toISOString(),limit:'1'}));if(!a[0])fail(410,'Game day session ended');return a[0]}
 async function hostUser(req){const token=req.headers.get('Authorization')||'';if(!token.startsWith('Bearer '))fail(401,'Host sign-in required');const r=await fetch(url+'/auth/v1/user',{headers:{apikey:service,Authorization:token}});if(!r.ok)fail(401,'Host sign-in required');const u=await r.json();if(u.id!==owner)fail(403,'Host access only');return u.id}
 async function relay(p,kind,payload,toRole,toId=null){await db('byu_stadium_messages','','POST',{session_id:p.sid,from_id:p.id,to_role:toRole,to_id:toId,kind,payload})}
 function validateActivity(b,p){const a=b.payload||{};if(!uuid.test(a.id)||!([...games,...cams].includes(a.kind))||typeof a.name!=='string'||!a.name.trim()||a.name.length>20)fail(400,'Invalid activity');const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;const game=games.includes(a.kind);if(game&&![30,60,90].includes(a.duration))fail(400,'Invalid duration');if(a.score!=null&&!integer(a.score,0,100000))fail(400,'Invalid score');if(a.seconds!=null&&!integer(a.seconds,0,90))fail(400,'Invalid time');return {id:a.id,member:p.id,kind:a.kind,name:a.name.trim(),duration:game?a.duration:0,score:game?a.score??0:null,seconds:game?a.seconds??a.duration:null,finished:game&&a.finished?Date.now():null}}
 Deno.serve(async req=>{if(req.headers.get('Origin')&&req.headers.get('Origin')!==origin)return new Response('Forbidden',{status:403});if(req.method==='OPTIONS')return new Response(null,{status:204,headers});try{
-if(req.method!=='POST')fail(405,'POST required');if(!url||!service||secret.length<32||!uuid.test(owner))fail(503,'Stadium service not configured');
+if(req.method==='GET'){if(!url||!service)fail(503,'Stadium service not configured');await loadConfig();return new Response(JSON.stringify({status:'ready',service:'byu-stadium'}),{headers})}if(req.method!=='POST')fail(405,'POST required');if(!url||!service)fail(503,'Stadium service not configured');await loadConfig();
 if(Number(req.headers.get('content-length')||0)>70000)fail(413,'Message too large');const raw=await req.text();if(raw.length>70000)fail(413,'Message too large');const b=JSON.parse(raw);
 let out;
 if(b.op==='open'){
- const uid=await hostUser(req);let now=new Date().toISOString();
+ const uid=await hostUser(req);await guard({role:'open',id:uid},12);let now=new Date().toISOString();
  await db('byu_stadium_sessions',qs({owner_id:'eq.'+uid,closed_at:'is.null',expires_at:'lte.'+now}),'PATCH',{closed_at:now});
  let rows=await db('byu_stadium_sessions',qs({owner_id:'eq.'+uid,closed_at:'is.null',expires_at:'gt.'+now,order:'created_at.desc',limit:'1'}));
  if(!rows[0]){try{rows=await db('byu_stadium_sessions','','POST',{owner_id:uid})}catch{rows=await db('byu_stadium_sessions',qs({owner_id:'eq.'+uid,closed_at:'is.null',expires_at:'gt.'+now,limit:'1'}))}}
  const s=rows[0];if(!s)fail(503,'Could not open stadium');const exp=Date.parse(s.expires_at);
  await db('byu_stadium_messages',qs({created_at:'lt.'+new Date(Date.now()-120000).toISOString()}),'DELETE');
  const role=['projector','reaction'].includes(b.role)?b.role:'host';
- out={sid:s.id,token:await issue(s.id,role,role==='host'?uid:role==='reaction'?uid:s.id,exp),invite:await issue(s.id,'invite',s.id,exp),projector:role==='host'?await issue(s.id,'projector',s.id,exp):null,reaction:role==='host'?await issue(s.id,'reaction',uid,exp):null};
+ out={sid:s.id,token:await issue(s.id,role,role==='host'?uid:role==='reaction'?uid:s.id,exp),invite:role==='reaction'?null:await issue(s.id,'invite',s.id,exp),projector:role==='host'?await issue(s.id,'projector',s.id,exp):null,reaction:role==='host'?await issue(s.id,'reaction',uid,exp):null};
 }else if(b.op==='join'){
- const p=await verify(b.invite,['invite']);const s=await session(p.sid);out={sid:p.sid,member:crypto.randomUUID()};out.token=await issue(p.sid,'guest',out.member,Date.parse(s.expires_at));
+ const p=await verify(b.invite,['invite']);await guard(p,30);const s=await session(p.sid);out={sid:p.sid,member:crypto.randomUUID()};out.token=await issue(p.sid,'guest',out.member,Date.parse(s.expires_at));
 }else{
- const p=await verify(b.token,['host','projector','guest','reaction']);const s=await session(p.sid);
+ const p=await verify(b.token,['host','projector','guest','reaction']);await guard(p);const s=await session(p.sid);
  if(b.op==='session'){out={sid:p.sid,role:p.role,member:p.id,invite:p.role==='projector'||p.role==='host'?await issue(p.sid,'invite',p.sid,p.exp):null};}
  else if(b.op==='poll'){
  const after=Number(b.after||0);if(!Number.isSafeInteger(after)||after<0)fail(400,'Invalid cursor');
