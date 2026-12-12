@@ -1,0 +1,13 @@
+(function(){
+'use strict';const timers=new WeakMap();const colors=['#fff','#327eff','#73b8ff','#ffe19b'];
+function clear(root){if(!root)return;clearTimeout(timers.get(root));root.querySelector('.byu-motion')?.remove();const t=root.querySelector('h1,h3');if(t){for(const k of ['impact','shake','glow','slide','none'])t.classList.remove('letter-'+k)}}
+function play(root,style,key,lettering='impact'){if(!root)return;clear(root);if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const title=root.querySelector('h1,h3');if(title&&['impact','shake','glow','slide'].includes(lettering)){void title.offsetWidth;title.classList.add('letter-'+lettering)}if(style==='none')return;if(style==='default')style=['touchdown','victory','interception','fumble','blocked','bigplay'].includes(key)?'grand':'logo';const layer=document.createElement('div');layer.className='byu-motion';layer.setAttribute('aria-hidden','true');root.append(layer);
+function item(cls){const e=document.createElement('i');e.className=cls;layer.append(e);return e}
+function logo(cosmo=false){const img=document.createElement('img');img.className='motion-logo '+(cosmo?'motion-cosmo':'');img.src='/byu/assets/'+(cosmo?'IMG_0814':'IMG_0806')+'.webp';img.alt='';layer.append(img)}
+function fireworks(){for(let n=0;n<5;n++){const x=12+n*19,y=18+(n%2)*42;for(let i=0;i<18;i++){const e=item('motion-spark'),a=i*Math.PI*2/18,dist=55+Math.random()*100;e.style.left=x+'%';e.style.top=y+'%';e.style.setProperty('--dx',Math.cos(a)*dist+'px');e.style.setProperty('--dy',Math.sin(a)*dist+'px');e.style.background=colors[i%4];e.style.animationDelay=(n*.45)+'s'}}}
+function confetti(){for(let i=0;i<48;i++){const e=item('motion-confetti');e.style.left=(i*37%100)+'%';e.style.background=colors[i%3];e.style.animationDelay=(i%12)*.09+'s'}}
+function rings(){for(let i=0;i<3;i++){const e=item('motion-ring');e.style.animationDelay=i*.35+'s'}}
+function lights(){for(let i=0;i<2;i++){const e=item('motion-beam');e.style.left=(i?75:25)+'%';e.style.animationDelay=i*.4+'s'}}
+if(['logo','grand','pulse'].includes(style))logo();if(style==='cosmo')logo(true);if(['fireworks','grand'].includes(style))fireworks();if(['confetti','grand'].includes(style))confetti();if(['pulse','grand','logo'].includes(style))rings();if(['spotlights','grand'].includes(style))lights();timers.set(root,setTimeout(()=>layer.remove(),6500))}
+window.ByuMotion={play,clear};
+})();
