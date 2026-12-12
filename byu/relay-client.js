@@ -36,7 +36,7 @@ async function initialize(r){
  if(!session)throw Error('Scan the current Jumbotron QR code to join.');
  // A restored host capability can renew its link through the existing sign-in, without a second sign-in screen.
  if(role==='host'&&!session.projector&&tokenFromBudget())stash({...session,...await request('open',{role},tokenFromBudget()),role});
- connected=true;stopped=false;status(role==='guest'?'Connected — your activity will join the Jumbotron queue.':'Stadium connected');links();poll();if(role==='guest'||role==='host')refreshScores();return true;
+ connected=true;stopped=false;status(role==='guest'?'Connected — your activity will join the Jumbotron queue.':'Stadium connected');links();poll();refreshScores();return true;
  }catch(e){connected=false;status(e.message);return false}finally{joinTask=null}})();return joinTask;
 }
 function queue(op,body){const p=sendChain.catch(()=>{}).then(()=>request(op,body));sendChain=p.catch(e=>{status(e.message)});return p}
@@ -69,7 +69,7 @@ function closePeers(){guestPeer?.close();guestPeer=null;guestChannel=null;guestS
 function begin(a,stream=null){activity={...a};lastHeartbeat=0;guestConnect(stream).catch(e=>status('Media connection: '+e.message));heartbeat(a,true)}
 function heartbeat(a,force=false){if(!activity||activity.id!==a.id)return;activity={...a};if(!force&&Date.now()-lastHeartbeat<2000)return;lastHeartbeat=Date.now();send({type:'activity',...activity}).catch(()=>{})}
 function frame(a,jpeg){heartbeat(a);if(guestChannel?.readyState==='open'&&guestChannel.bufferedAmount<100000&&jpeg.length<250000)try{guestChannel.send(JSON.stringify({frame:jpeg}))}catch{}}
-function finish(a){if(!activity||activity.id!==a.id)return;heartbeat(a,true);queue('score',{payload:a}).then(()=>refreshScores()).catch(()=>{});activity=null;const old=guestPeer;setTimeout(()=>{if(guestPeer===old){old?.close();guestPeer=null;guestChannel=null}},5000)}
+function finish(a){if(!activity||activity.id!==a.id)return;heartbeat(a,true);queue('score',{payload:a}).then(()=>{clearTimeout(scoreTimer);refreshScores()}).catch(()=>{});activity=null;const old=guestPeer;setTimeout(()=>{if(guestPeer===old){old?.close();guestPeer=null;guestChannel=null}},5000)}
 function leave(a){if(a&&connected)send({type:'leave',id:a.id}).catch(()=>{});activity=null;guestPeer?.close();guestPeer=null;guestChannel=null}
 function shutdown(){stopped=true;connected=false;clearTimeout(pollTimer);clearTimeout(scoreTimer);closePeers()}
 window.ByuRelay={initialize,subscribe:cb=>{listeners.add(cb);return()=>listeners.delete(cb)},send,begin,heartbeat,frame,finish,leave,ready:()=>connected,configured:()=>!!cfg.enabled,refreshScores,refreshQR,close:async()=>{await request('close');shutdown();sessionStorage.removeItem('byu-stadium-session')},shutdown};
