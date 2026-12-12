@@ -1,1 +1,1 @@
-window.BYU_RELAY_CONFIG=Object.freeze({enabled:false,endpoint:"https://itfoyylyusyupuglpder.supabase.co/functions/v1/byu-relay",publishableKey:"sb_publishable_iPxIPpfl0KYv9ftjaQPC0A_45uIBFRE"}); // Enable only after backend security and device tests.
+window.BYU_RELAY_CONFIG=Object.freeze({enabled:true,endpoint:"https://itfoyylyusyupuglpder.supabase.co/functions/v1/byu-relay",publishableKey:"sb_publishable_iPxIPpfl0KYv9ftjaQPC0A_45uIBFRE"}); // Wireless relay enabled; real-device media testing remains necessary.

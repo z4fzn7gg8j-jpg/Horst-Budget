@@ -6,7 +6,7 @@ const enc=new TextEncoder(), dec=new TextDecoder(), uuid=/^[0-9a-f]{8}-[0-9a-f]{
 const games=['Cosmo Run','End Zone Dash','Cougar Tail Chase'];
 const cams=['Cougar Cam','Cosmo Dance Cam','Cougar Kiss Cam','Roar Cam','Cougar Flex Cam'];
 const cues=['pregame','kickoff','touchdown','first','defense','third','interception','sack','fumble','downs','blocked','bigplay','field','fourth','halftime','victory','penalty','stats','scoreboard','stop'];
-const actions=['normal','resume','next','clear','hold','cue','mute','sound','leaderboard','replay','noise','record','rewind_record','rewind_save','record_stop'];
+const actions=['normal','resume','next','clear','hold','cue','mute','sound','leaderboard','replay','noise','record','rewind_record','rewind_save','record_stop','preview'];
 const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization,apikey,content-type','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'no-store','Content-Type':'application/json','Vary':'Origin'};
 const fail=(status,message)=>{throw {status,message}};
 const b64=a=>btoa(String.fromCharCode(...a)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
@@ -44,20 +44,20 @@ if(b.op==='open'){
  if(b.op==='session'){out={sid:p.sid,role:p.role,member:p.id,invite:p.role==='projector'||p.role==='host'?await issue(p.sid,'invite',p.sid,p.exp):null};}
  else if(b.op==='poll'){
  const after=Number(b.after||0);if(!Number.isSafeInteger(after)||after<0)fail(400,'Invalid cursor');
- const q={session_id:'eq.'+p.sid,to_role:'eq.'+p.role,id:'gt.'+after,created_at:'gt.'+new Date(Date.now()-120000).toISOString(),order:'id.asc',limit:'100',select:'id,from_id,kind,payload'};
+ const q={session_id:'eq.'+p.sid,to_role:'eq.'+p.role,id:'gt.'+after,created_at:'gt.'+new Date(Date.now()-120000).toISOString(),order:'id.asc',limit:'100',select:'id,from_id,kind,payload,created_at'};
  if(p.role==='guest'||p.role==='reaction')q.to_id='eq.'+p.id;
  out={messages:await db('byu_stadium_messages',qs(q))};
  }else if(b.op==='send'){
  const k=b.kind,a=b.payload||{};
  if(p.role==='host'&&k==='command'){
- if(!actions.includes(a.action)||(['cue','sound'].includes(a.action)&&!cues.includes(a.key)))fail(400,'Invalid command');
+ if(!actions.includes(a.action)||(['cue','sound','preview'].includes(a.action)&&!cues.includes(a.key)))fail(400,'Invalid command');
  const v=a.config||{};const config={duration:Number.isInteger(v.duration)&&v.duration>=0&&v.duration<=120?v.duration:undefined,graphic:typeof v.graphic==='string'&&(/^IMG_\d{4}(?:\(1\))?$/.test(v.graphic)||['rotate','uploaded'].includes(v.graphic))?v.graphic:undefined,sound:cues.includes(v.sound)||v.sound==='none'?v.sound:undefined,animation:['default','confetti','none'].includes(v.animation)?v.animation:undefined,capture:typeof v.capture==='boolean'?v.capture:undefined,replay:typeof v.replay==='boolean'?v.replay:undefined,returnTo:v.returnTo==='billboard'?'billboard':'activity'};await relay(p,k,{action:a.action,key:a.key||null,value:!!a.value,config},'projector');
  }else if(p.role==='guest'&&(k==='activity'||k==='leave')){
  const payload=k==='activity'?validateActivity(b,p):{id:a.id,member:p.id};if(!uuid.test(payload.id))fail(400,'Invalid activity');
  await db('byu_stadium_messages','','POST',['host','projector'].map(to_role=>({session_id:p.sid,from_id:p.id,to_role,kind:k,payload})));
- }else if(k==='reaction-status'&&p.role==='reaction'){await relay(p,k,{active:!!a.active},'host');}else if(k==='signal'&&['guest','projector','reaction'].includes(p.role)){
+ }else if(k==='reaction-status'&&['reaction','projector'].includes(p.role)){await relay(p,k,{active:!!a.active,device:p.role},'host');}else if(k==='signal'&&['guest','projector','reaction','host'].includes(p.role)){
  const description=a.description;if(!description||!['offer','answer'].includes(description.type)||typeof description.sdp!=='string'||description.sdp.length>60000)fail(400,'Invalid signal');
- if(['guest','reaction'].includes(p.role)&&description.type==='offer')await relay(p,k,{description,reaction:p.role==='reaction'},'projector');
+ if(a.media===true){if(p.role==='host'&&description.type==='offer')await relay(p,k,{description,media:true},'projector');else if(p.role==='projector'&&description.type==='answer')await relay(p,k,{description,media:true},'host');else fail(403,'Media transfer denied');}else if(['guest','reaction'].includes(p.role)&&description.type==='offer')await relay(p,k,{description,reaction:p.role==='reaction'},'projector');
  else if(p.role==='projector'&&description.type==='answer'&&uuid.test(a.target))await relay(p,k,{description},a.target===owner?'reaction':'guest',a.target);
  else fail(403,'Signal direction denied');
  }else fail(403,'Action not permitted');out={ok:true};
