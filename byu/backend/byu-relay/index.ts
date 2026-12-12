@@ -1,0 +1,71 @@
+// Deno Edge Function. All requests authenticated in this handler; no browser service-role access.
+// Set verify_jwt=false for this function only, because guests use signed stadium capabilities.
+const url=Deno.env.get('SUPABASE_URL')||'', service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'', secret=Deno.env.get('BYU_SESSION_SECRET')||'', owner=Deno.env.get('BYU_HOST_USER_ID')||'';
+const origin=Deno.env.get('BYU_ALLOWED_ORIGIN')||'https://horstbudget.netlify.app';
+const enc=new TextEncoder(), dec=new TextDecoder(), uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const games=['Cosmo Run','End Zone Dash','Cougar Tail Chase'];
+const cams=['Cougar Cam','Cosmo Dance Cam','Cougar Kiss Cam','Roar Cam','Cougar Flex Cam'];
+const cues=['pregame','kickoff','touchdown','first','defense','third','interception','sack','field','fourth','halftime','victory','penalty','stats','scoreboard','stop'];
+const actions=['normal','resume','next','clear','hold','cue','mute','sound','leaderboard'];
+const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization,apikey,content-type','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'no-store','Content-Type':'application/json','Vary':'Origin'};
+const fail=(status,message)=>{throw {status,message}};
+const b64=a=>btoa(String.fromCharCode(...a)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+const unb64=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
+async function key(){return crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])}
+async function issue(sid,role,id,exp){const body=b64(enc.encode(JSON.stringify({sid,role,id,exp})));return body+'.'+b64(new Uint8Array(await crypto.subtle.sign('HMAC',await key(),enc.encode(body))))}
+async function verify(t,roles){if(typeof t!=='string'||t.length>1024)fail(401,'Session required');try{const [body,signature,...extra]=t.split('.');if(extra.length||!await crypto.subtle.verify('HMAC',await key(),unb64(signature),enc.encode(body)))fail(401,'Invalid invitation');const p=JSON.parse(dec.decode(unb64(body)));if(!uuid.test(p.sid)||!uuid.test(p.id)||!roles.includes(p.role)||!Number.isFinite(p.exp)||p.exp<=Date.now())fail(401,'Session expired');return p}catch(e){if(e.status)throw e;fail(401,'Invalid session')}}
+async function db(table,query='',method='GET',body){const r=await fetch(url+'/rest/v1/'+table+'?'+query,{method,headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json',Prefer:'return=representation'},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok){await r.text();fail(503,'Stadium storage unavailable')}return r.status===204?[]:await r.json()}
+const qs=o=>new URLSearchParams(o).toString();
+async function session(sid){const a=await db('byu_stadium_sessions',qs({id:'eq.'+sid,closed_at:'is.null',expires_at:'gt.'+new Date().toISOString(),limit:'1'}));if(!a[0])fail(410,'Game day session ended');return a[0]}
+async function hostUser(req){const token=req.headers.get('Authorization')||'';if(!token.startsWith('Bearer '))fail(401,'Host sign-in required');const r=await fetch(url+'/auth/v1/user',{headers:{apikey:service,Authorization:token}});if(!r.ok)fail(401,'Host sign-in required');const u=await r.json();if(u.id!==owner)fail(403,'Host access only');return u.id}
+async function relay(p,kind,payload,toRole,toId=null){await db('byu_stadium_messages','','POST',{session_id:p.sid,from_id:p.id,to_role:toRole,to_id:toId,kind,payload})}
+function validateActivity(b,p){const a=b.payload||{};if(!uuid.test(a.id)||!([...games,...cams].includes(a.kind))||typeof a.name!=='string'||!a.name.trim()||a.name.length>20)fail(400,'Invalid activity');const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;const game=games.includes(a.kind);if(game&&![30,60,90].includes(a.duration))fail(400,'Invalid duration');if(a.score!=null&&!integer(a.score,0,100000))fail(400,'Invalid score');if(a.seconds!=null&&!integer(a.seconds,0,90))fail(400,'Invalid time');return {id:a.id,member:p.id,kind:a.kind,name:a.name.trim(),duration:game?a.duration:0,score:game?a.score??0:null,seconds:game?a.seconds??a.duration:null,finished:game&&a.finished?Date.now():null}}
+Deno.serve(async req=>{if(req.headers.get('Origin')&&req.headers.get('Origin')!==origin)return new Response('Forbidden',{status:403});if(req.method==='OPTIONS')return new Response(null,{status:204,headers});try{
+if(req.method!=='POST')fail(405,'POST required');if(!url||!service||secret.length<32||!uuid.test(owner))fail(503,'Stadium service not configured');
+if(Number(req.headers.get('content-length')||0)>70000)fail(413,'Message too large');const raw=await req.text();if(raw.length>70000)fail(413,'Message too large');const b=JSON.parse(raw);
+let out;
+if(b.op==='open'){
+ const uid=await hostUser(req);let now=new Date().toISOString();
+ await db('byu_stadium_sessions',qs({owner_id:'eq.'+uid,closed_at:'is.null',expires_at:'lte.'+now}),'PATCH',{closed_at:now});
+ let rows=await db('byu_stadium_sessions',qs({owner_id:'eq.'+uid,closed_at:'is.null',expires_at:'gt.'+now,order:'created_at.desc',limit:'1'}));
+ if(!rows[0]){try{rows=await db('byu_stadium_sessions','','POST',{owner_id:uid})}catch{rows=await db('byu_stadium_sessions',qs({owner_id:'eq.'+uid,closed_at:'is.null',expires_at:'gt.'+now,limit:'1'}))}}
+ const s=rows[0];if(!s)fail(503,'Could not open stadium');const exp=Date.parse(s.expires_at);
+ await db('byu_stadium_messages',qs({created_at:'lt.'+new Date(Date.now()-120000).toISOString()}),'DELETE');
+ const role=b.role==='projector'?'projector':'host';
+ out={sid:s.id,token:await issue(s.id,role,role==='host'?uid:s.id,exp),invite:await issue(s.id,'invite',s.id,exp),projector:role==='host'?await issue(s.id,'projector',s.id,exp):null};
+}else if(b.op==='join'){
+ const p=await verify(b.invite,['invite']);const s=await session(p.sid);out={sid:p.sid,member:crypto.randomUUID()};out.token=await issue(p.sid,'guest',out.member,Date.parse(s.expires_at));
+}else{
+ const p=await verify(b.token,['host','projector','guest']);const s=await session(p.sid);
+ if(b.op==='session'){out={sid:p.sid,role:p.role,member:p.id,invite:p.role==='projector'||p.role==='host'?await issue(p.sid,'invite',p.sid,p.exp):null};}
+ else if(b.op==='poll'){
+ const after=Number(b.after||0);if(!Number.isSafeInteger(after)||after<0)fail(400,'Invalid cursor');
+ const q={session_id:'eq.'+p.sid,to_role:'eq.'+p.role,id:'gt.'+after,created_at:'gt.'+new Date(Date.now()-120000).toISOString(),order:'id.asc',limit:'100',select:'id,from_id,kind,payload'};
+ if(p.role==='guest')q.to_id='eq.'+p.id;
+ out={messages:await db('byu_stadium_messages',qs(q))};
+ }else if(b.op==='send'){
+ const k=b.kind,a=b.payload||{};
+ if(p.role==='host'&&k==='command'){
+ if(!actions.includes(a.action)||(['cue','sound'].includes(a.action)&&!cues.includes(a.key)))fail(400,'Invalid command');
+ await relay(p,k,{action:a.action,key:a.key||null,value:!!a.value},'projector');
+ }else if(p.role==='guest'&&(k==='activity'||k==='leave')){
+ const payload=k==='activity'?validateActivity(b,p):{id:a.id,member:p.id};if(!uuid.test(payload.id))fail(400,'Invalid activity');
+ await db('byu_stadium_messages','','POST',['host','projector'].map(to_role=>({session_id:p.sid,from_id:p.id,to_role,kind:k,payload})));
+ }else if(k==='signal'&&(p.role==='guest'||p.role==='projector')){
+ const description=a.description;if(!description||!['offer','answer'].includes(description.type)||typeof description.sdp!=='string'||description.sdp.length>60000)fail(400,'Invalid signal');
+ if(p.role==='guest'&&description.type==='offer')await relay(p,k,{description},'projector');
+ else if(p.role==='projector'&&description.type==='answer'&&uuid.test(a.target))await relay(p,k,{description},'guest',a.target);
+ else fail(403,'Signal direction denied');
+ }else fail(403,'Action not permitted');out={ok:true};
+ }else if(b.op==='score'){
+ if(p.role!=='guest')fail(403,'Guest only');const a=validateActivity(b,p);if(!games.includes(a.kind)||!a.finished||a.score==null)fail(400,'Completed game required');
+ const existing=await db('byu_stadium_scores',qs({session_id:'eq.'+p.sid,activity_id:'eq.'+a.id,limit:'1'}));if(!existing.length)await db('byu_stadium_scores','','POST',{session_id:p.sid,activity_id:a.id,guest_id:p.id,nickname:a.name,game:a.kind,duration:a.duration,score:a.score});else if(existing[0].guest_id!==p.id)fail(403,'Score owner mismatch');out={ok:true};
+ }else if(b.op==='scores'){
+ const ids=await db('byu_stadium_sessions',qs({owner_id:'eq.'+s.owner_id,select:'id',order:'created_at.desc',limit:'100'}));const filter='in.('+ids.map(x=>x.id).join(',')+')';
+ const fields='nickname,game,duration,score,created_at';
+ out={today:await db('byu_stadium_scores',qs({session_id:'eq.'+p.sid,select:fields,order:'score.desc',limit:'100'})),all:await db('byu_stadium_scores',qs({session_id:filter,select:fields,order:'score.desc',limit:'100'}))};
+ }else if(b.op==='close'&&p.role==='host'){await db('byu_stadium_sessions',qs({id:'eq.'+p.sid}),'PATCH',{closed_at:new Date().toISOString()});out={ok:true};}
+ else fail(403,'Action not permitted');
+ }
+ return new Response(JSON.stringify(out),{headers});
+}catch(e){return new Response(JSON.stringify({error:e.status?e.message:'Stadium request failed'}),{status:e.status||400,headers})}});
