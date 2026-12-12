@@ -1,0 +1,2 @@
+# Guest mode v2 — staging only
+QR links to /byu/join/. Guests can play on-device, choose a nickname and game length, and view personal scores. Camera selection is preview only. ESPN unofficial score feed hides scoreboard if unavailable. Manual scoreboard controls removed; manual device connection hidden under Advanced until secure shared session is implemented. Shared scoreboard/leaderboard and camera signaling require a protected session backend; do not put family video or admin access on a public channel. No database changes. Browser/device testing pending.
