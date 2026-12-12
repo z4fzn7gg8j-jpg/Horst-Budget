@@ -5,7 +5,7 @@ const origin=Deno.env.get('BYU_ALLOWED_ORIGIN')||'https://horstbudget.netlify.ap
 const enc=new TextEncoder(), dec=new TextDecoder(), uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const games=['Cosmo Run','End Zone Dash','Cougar Tail Chase'];
 const cams=['Cougar Cam','Cosmo Dance Cam','Cougar Kiss Cam','Roar Cam','Cougar Flex Cam'];
-const cues=['pregame','kickoff','touchdown','first','defense','third','interception','sack','field','fourth','halftime','victory','penalty','stats','scoreboard','stop'];
+const cues=['pregame','kickoff','touchdown','first','defense','third','interception','sack','fumble','downs','blocked','bigplay','field','fourth','halftime','victory','penalty','stats','scoreboard','stop'];
 const actions=['normal','resume','next','clear','hold','cue','mute','sound','leaderboard','replay','noise','record','rewind_record','rewind_save','record_stop'];
 const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization,apikey,content-type','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'no-store','Content-Type':'application/json','Vary':'Origin'};
 const fail=(status,message)=>{throw {status,message}};
