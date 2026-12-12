@@ -1,0 +1,2 @@
+# Horst Family Stadium
+Prototype isolated from budget application. Includes 33 unique optimized photos, manual scoreboard, event animations, three arcade games, local camera preview, experimental manual WebRTC data channel pairing and local audio/Shortcut configuration. Live statistics, camera streaming and reaction replay, and Alexa are not implemented. No budget file or database changes. Review image publication rights before merging; original photo backup is separate.
