@@ -57,7 +57,7 @@ async function handleSignal(row){if(row.payload?.media){return handleUploadSigna
  if(['guest','reaction'].includes(role)&&description.type==='answer'&&guestPeer&&guestPeer.signalingState==='have-local-offer'){await guestPeer.setRemoteDescription(description);return}
  if(role!=='projector'||description.type!=='offer')return;
  const member=row.from_id;peers.get(member)?.close();const pc=rtc();peers.set(member,pc);
- pc.ontrack=e=>{const stream=e.streams[0]||new MediaStream([e.track]);emit({type:row.payload.reaction?'reaction-stream':'stream',member,stream})};
+ pc.ontrack=e=>{if(e.track.kind!=='video')return;const stream=new MediaStream((e.streams[0]?.getVideoTracks()||[e.track]));emit({type:row.payload.reaction?'reaction-stream':'stream',member,stream})};
  pc.ondatachannel=e=>{const dc=e.channel;dc.onmessage=ev=>{if(typeof ev.data!=='string'||ev.data.length>250000)return;const frame=parse(ev.data);if(typeof frame?.frame!=='string'||!frame.frame.startsWith('data:image/jpeg;base64,'))return;emit({type:'frame',member,frame:frame.frame})}};
  pc.onconnectionstatechange=()=>{if(['closed','failed'].includes(pc.connectionState)){if(peers.get(member)===pc)peers.delete(member);emit({type:row.payload.reaction?'reaction-ended':'media-ended',member})}};
  await pc.setRemoteDescription(description);await pc.setLocalDescription(await pc.createAnswer());await waitICE(pc);await send({type:'signal',target:member,description:pc.localDescription.toJSON()});
