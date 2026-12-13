@@ -83,12 +83,18 @@ async function unlock(){
  unlockTask=Promise.allSettled([prime(projectorPlayer,url),prime(projectorVideo,'/byu/unlock.mp4')]).finally(()=>{URL.revokeObjectURL(url);unlockTask=null});
  return unlockTask;
 }
-async function playAlongside(key){
+async function playAlongside(key,fallback){
  setupProjector();
- const generation=playGeneration,url=await window.ByuMedia.soundboardURL(key,false);
+ const generation=playGeneration;
+ let assigned=null;
+ if(key){
+  try{assigned=await window.ByuMedia.soundboardURL(key,false)}
+  catch(e){if(!fallback)throw e}
+ }
+ const url=assigned||fallback;
  if(generation!==playGeneration)throw Error('Superseded by a newer command');
  if(!url)throw Error('Assigned audio unavailable');
- alongside=true;projectorPlayer.src=url;projectorPlayer.loop=false;projectorPlayer.muted=false;projectorPlayer.volume=.85;
+ alongside=true;projectorPlayer.src=url;projectorPlayer.loop=false;projectorPlayer.muted=false;projectorPlayer.volume=assigned ? .85 : .62;
  try{await projectorPlayer.play()}
  catch(e){
   if(generation!==playGeneration)throw Error('Superseded by a newer command');

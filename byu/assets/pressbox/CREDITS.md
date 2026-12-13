@@ -25,3 +25,6 @@ The opt-in `stadium-celebration-sound-pack.json` contains the six edits and two 
 - `y-clap.mp3` and `scoring-boom.mp3`: edits of Clngre's [Bass drum](https://commons.wikimedia.org/wiki/File:Bass_drum.ogg) and [Snare drum muffled](https://commons.wikimedia.org/wiki/File:Snare_drum_muffled.ogg), published here under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) in accordance with the source license. The Y-Clap cut also uses starlite's public-domain claps; the scoring cut uses credited CC BY 4.0 crowd audio. Files are trimmed, filtered, and arranged into new mixes, not BYU performance or cannon recordings. No narration, arrangement of the fight song, or commercial soundtrack is included.
 - `third-down-roar.mp3`: a short new edit of Work With Sounds / Torsten Nilsson's crowd recording above, under CC BY 4.0; not the ROC.
 - Recreate these three edits with `byu/tools/render-stadium-traditions.py`. The timing in the Y-Clap edit follows the website's separate visual prompts; playback is opt-in, never tied to the idle billboard.
+
+## Touchdown crowd mix
+`touchdown-crowd-mix.mp3` combines the original percussion scoring boom with the licensed football crowd recordings credited above. The crowd is a real recording, not from LaVell Edwards Stadium. No narration, synthetic speech, or copied broadcast audio. This mix retains CC BY-SA 3.0.

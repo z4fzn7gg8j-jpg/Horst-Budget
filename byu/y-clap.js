@@ -2,9 +2,10 @@
 (() => {
   'use strict';
   const KEY = 'customyclapchantbx'; // Existing relay allows custom + 12 ASCII characters.
-  const SOUND = '/byu/assets/pressbox/y-clap.mp3';
-  const BEATS = [0.4, 1.2, 2.55, 3.35, 4.10, 4.80, 5.45, 6.05, 6.60, 7.10, 7.55, 7.95, 8.30, 8.60];
-  const SHOUT = 9.20;
+  const SOUND = '/byu/assets/pressbox/y-clap.mp3?v=repeat-rhythm-1';
+  const GROUPS = [[0.38,0.96,1.54],[2.12,2.64,3.16],[3.68,4.145,4.61],[5.075,5.49,5.905],[6.32,6.69,7.06],[7.43,7.76,8.09],[8.425,8.72,9.015]];
+  const BEATS = GROUPS.flat();
+  const SHOUT = 9.58;
   const HOLD = 12;
   const config = Object.freeze({
     title:'Y-Clap', duration:HOLD, graphic:'rotate', sound:'none', animation:'none',
@@ -87,11 +88,20 @@
     const content = label('div', 'yclap-copy');
     const title = label('h1', 'yclap-title', 'Y-CLAP');
     const line = label('p', 'yclap-call', 'GET READY');
-    const hint = label('p', 'yclap-hint', 'TWO DRUM HITS TO GET SET');
+    const hint = label('p', 'yclap-hint', 'DRUM • DRUM • CLAP');
     const rhythm = label('div', 'yclap-rail');
     rhythm.setAttribute('aria-hidden', 'true');
-    const pips = BEATS.map(() => label('i', 'yclap-pip'));
-    rhythm.append(...pips);
+    const pips = GROUPS.flatMap(group => {
+      const bar = label('span','yclap-group');
+      const items = group.map((_,index) => {
+        const pip = label('i','yclap-pip');
+        pip.dataset.hit = index === 2 ? 'clap' : 'drum';
+        return pip;
+      });
+      bar.append(...items);
+      rhythm.append(bar);
+      return items;
+    });
     content.append(title, line, hint);
     card.append(image, header, content, rhythm);
     scene.replaceChildren(card);
@@ -111,12 +121,12 @@
       const second = job.phase === 'audio' ? player.currentTime : job.phase === 'waiting' ? 0 : (time-job.zero)/1000;
       let beat = -1;
       while (beat + 1 < BEATS.length && second >= BEATS[beat+1]) beat++;
-      const phase = second >= SHOUT ? 'shout' : beat >= 2 ? 'rhythm' : 'ready';
+      const phase = second >= SHOUT ? 'shout' : beat >= 0 ? 'rhythm' : 'ready';
       const display = phase + ':' + (job.phase === 'silent' ? 'visual' : 'audio');
       if (display !== lastPhase) {
         card.dataset.phase = phase;
         line.textContent = {ready:'GET READY', rhythm:'CLAP THE BEAT', shout:'COUGARS!'}[phase];
-        hint.textContent = {ready:job.phase === 'silent' ? 'WATCH THE FIRST TWO LIGHTS' : 'TWO DRUM HITS TO GET SET', rhythm:'FOLLOW THE LIGHTS', shout:'LET ’EM HEAR YOU'}[phase];
+        hint.textContent = {ready:'DRUM • DRUM • CLAP', rhythm:'DRUM • DRUM • CLAP', shout:'LET ’EM HEAR YOU'}[phase];
         lastPhase = display;
       }
       if (lastBeat !== beat) {

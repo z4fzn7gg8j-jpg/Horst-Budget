@@ -14,11 +14,44 @@ const cues=[
   title:'COUGAR NATION',subtitle:'TIMEOUT • THE CROWD TAKES OVER',
   films:[{id:'lyy7hgRYpc4',start:0,end:26}],beds:[],voiceAt:.62}
 ];
+// Shipped stadium beds work on any projector, with no media import required.
+const celebrationBeds=Object.freeze({
+ touchdown:'touchdown-crowd-mix',picksix:'scoring-boom',first:'crowd-turn',defense:'short-yardage-stop',
+ third:'third-down-roar',interception:'end-zone-roar',sack:'pads-hit',
+ fumble:'crowd-turn',downs:'short-yardage-stop',blocked:'end-zone-roar',
+ field:'uprights-cheer',bigplay:'end-zone-roar',fourth:'third-down-roar',
+ victory:'victory-roar',penalty:'crowd-turn'
+});
+function defaultSound(event){
+ const custom=typeof event==='string'&&/^custom[a-z0-9]{12}$/.test(event);
+ const clip=Object.hasOwn(celebrationBeds,event)?celebrationBeds[event]:custom?'crowd-turn':null;
+ return clip?'/byu/assets/pressbox/'+clip+'.mp3':null;
+}
 let current=null,coachFrame=null;
 const clipID=s=>typeof s==='string'&&/^custom[a-z0-9]{12}$/.test(s);
 const originals=()=>{try{return JSON.parse(localStorage.getItem(STORE)||'{}')||{}}catch{return {}}};
 const latestFilm=new Map();
-function byWire(key){return cues.find(c=>c.wire===key)||null}
+const timeoutBase=cues.find(c=>c.kind==='timeout');
+// Encode the window in an allowed cue key, so all screens playing the same
+// timeout receive the same timestamps even through the cloud relay.
+const timeoutWindows=[18,94,207,328,473,626,782,915].map((start,i)=>({
+ ...timeoutBase,wire:'custommixtimeoutx'+i,
+ films:[{...timeoutBase.films[0],start,end:start+26}]
+}));
+let timeoutOrder=[],lastTimeout=null;
+function timeoutWire(){
+ if(!timeoutOrder.length){
+  timeoutOrder=[...timeoutWindows];
+  for(let i=timeoutOrder.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));
+   [timeoutOrder[i],timeoutOrder[j]]=[timeoutOrder[j],timeoutOrder[i]];
+  }
+  if(timeoutOrder[0]===lastTimeout)[timeoutOrder[0],timeoutOrder[1]]=[timeoutOrder[1],timeoutOrder[0]];
+ }
+ lastTimeout=timeoutOrder.shift();
+ return lastTimeout.wire;
+}
+function byWire(key){return cues.find(c=>c.wire===key)||timeoutWindows.find(c=>c.wire===key)||null}
 function variant(cue,value){
  const n=cue.films?.length||0;
  return n?cue.films[value===true&&n>1?1:0]:null;
@@ -92,16 +125,30 @@ function command(cue){
  const profile=originals();
  const base=ByuCueSettings.get(cue.event);
  const sound=clipID(profile[cue.kind])?profile[cue.kind]:'none';
- return {action:'cue',key:cue.wire,value:chooseFilm(cue),config:{...base,
+ return {action:'cue',key:cue.kind==='timeout'?timeoutWire():cue.wire,value:chooseFilm(cue),config:{...base,
   duration:cue.seconds,graphic:cue.kind==='timeout'?'rotate':base.graphic,
   title:cue.title||base.title,subtitle:cue.subtitle||base.subtitle,
   sound,videoKey:'',videoMode:'muted',capture:false,replay:false}};
 }
+function celebrationCommand(key,base){
+ if(base.videoKey||base.youtubeId||base.graphic==='uploaded'||clipID(base.sound))return null;
+ const cue=cues.find(c=>c.event===key&&['field','sack'].includes(c.kind));
+ if(!cue)return null;
+ const mix=command(cue);
+ return {...mix,value:base.look==='alternate',config:{
+  ...base,duration:ByuCueSettings.hasDuration(key)?base.duration:cue.seconds,sound:mix.config.sound
+ }};
+}
+function celebrationTrack(key,base){
+ if(clipID(base.sound)||key!=='touchdown')return base;
+ const track=originals().touchdown;
+ return clipID(track)?{...base,sound:track}:base;
+}
 function mount(){
- const root=document.getElementById('stadiumMixDesk');if(!root)return;
+ const root=document.getElementById('crowdTimeoutSlot');if(!root)return;
  const status=document.getElementById('stadiumMixStatus');
  const settings=document.getElementById('stadiumMixOptions');
- for(const cue of cues){
+ for(const cue of [timeoutBase]){
    const button=document.createElement('button');button.type='button';button.textContent=cue.button;
    button.dataset.stadiumMix=cue.kind;
    button.addEventListener('click',async()=>{
@@ -109,13 +156,13 @@ function mount(){
       try{await ByuCloud.dispatch(command(cue));status.textContent='Sent '+cue.button+'. TV broadcast sound is unchanged.'}
       catch{status.textContent='Could not send '+cue.button+'. Check the Jumbotron connection.'}
    });
-   (cue.kind==='timeout'?document.getElementById('crowdTimeoutSlot'):root).append(button);
+   root.append(button);
  }
  ByuAV.listMedia().then(items=>{
    for(const cue of cues){
      const field=document.createElement('label'), select=document.createElement('select');
      field.textContent=cue.kind==='timeout'?'Crowd Timeout soundtrack':cue.kind==='sack'?'Sack voice clip':cue.kind==='field'?'Field-goal soundtrack':'Touchdown voice clip';
-     const fallback=cue.kind==='timeout'?'Live band sound in the source video':cue.kind==='touchdown'?'BYU hype-film closing sequence':cue.kind==='field'?'Scoring boom and crowd only':'Center Street’s Kalani reel (press Play)';
+     const fallback=cue.kind==='timeout'?'Live band sound in the source video':cue.kind==='touchdown'?'Scoring boom and crowd eruption':cue.kind==='field'?'Scoring boom and crowd only':'Center Street’s Kalani reel (press Play)';
      select.append(new Option(fallback,''));
      for(const item of items)if(item.kind==='audio'&&clipID(item.id))select.append(new Option(item.name,item.id));
      select.value=originals()[cue.kind]||'';
@@ -129,5 +176,5 @@ function mount(){
    }
  }).catch(()=>{status.textContent='Could not open the audio library on this device.'});
 }
-window.ByuStadiumMix={launch,stop,isPlaying,byWire,variant,mount,command,showFacebookCoach,closeCoach};
+window.ByuStadiumMix={defaultSound,celebrationCommand,celebrationTrack,launch,stop,isPlaying,byWire,variant,mount,command,showFacebookCoach,closeCoach};
 })();

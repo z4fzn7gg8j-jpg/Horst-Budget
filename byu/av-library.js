@@ -67,7 +67,8 @@ async function prepareCommand(command){
  if(link||window.ByuYouTube?.valid(config.youtubeId)){
   config.youtubeId=link?.youtubeId||config.youtubeId;
   config.videoKey='';
-  config.videoMode=config.videoMode==='muted'?'muted':'av';
+  const standardCelebration=['cue','preview'].includes(command.action)&&!!window.ByuStadiumMix?.defaultSound(window.ByuCueSettings?.decodeLook(command.key)||command.key);
+  config.videoMode=standardCelebration||config.videoMode==='muted'?'muted':'av';
   if(config.videoMode!=='muted'||command.action==='sound')config.sound='none';
  }
  const ids=[...new Set([config.sound,config.videoKey,command.action==='sound'&&!config.youtubeId?command.key:null].filter(idOK))];

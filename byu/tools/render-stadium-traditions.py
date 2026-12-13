@@ -17,7 +17,10 @@ spec.loader.exec_module(edits)
 
 RATE=44100
 OUT=Path(__file__).resolve().parents[1]/'assets'/'pressbox'
-BEATS=[.40,1.20,2.55,3.35,4.10,4.80,5.45,6.05,6.60,7.10,7.55,7.95,8.30,8.60,9.20]
+# Reuse the player's beat chart so the on-screen hits and recording cannot drift.
+def y_clap_groups():
+    source=Path(__file__).resolve().parents[1].joinpath('y-clap.js').read_text()
+    return json.loads(source.split('const GROUPS = ',1)[1].split(';',1)[0])
 
 
 def overlay(target,src,at,gain,pad=.036):
@@ -55,19 +58,20 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     for n in ('bass','snare','applause','crowd'):
         parser.add_argument(n,type=Path)
+    parser.add_argument('--yclap-only',action='store_true')
     a=parser.parse_args()
-    bass=edits.decode(a.bass,.253,.44,'highpass=f=38,lowpass=f=1000')
+    bass=edits.decode(a.bass,.253,.32,'highpass=f=38,lowpass=f=850,afade=t=out:st=0.19:d=0.13')
+    clap=edits.decode(a.applause,1.12,.235,'highpass=f=430,lowpass=f=6200')
+    y=empty(10.65)
+    for first,second,clap_at in y_clap_groups():
+        overlay(y,bass,first,1.10)
+        overlay(y,bass,second,1.02)
+        overlay(y,clap,clap_at,1.28)
+    write('y-clap',y,'Y-Clap · Two Drums and a Clap')
+    if a.yclap_only:
+        raise SystemExit(0)
     snare=edits.decode(a.snare,.441,.235,'highpass=f=195,lowpass=f=4700')
-    clap=edits.decode(a.applause,1.12,.19,'highpass=f=380,lowpass=f=4700')
     low=edits.decode(a.bass,.253,.60,'asetrate=40000,highpass=f=33,lowpass=f=470')
-    y=empty(10.45)
-    for i,beat in enumerate(BEATS):
-        lead=i<2 or i==len(BEATS)-1
-        overlay(y,bass,beat,1.12 if lead else .59+(i%3)*.061)
-        if not lead:
-            overlay(y,snare,beat+.006,.36)
-            overlay(y,clap,beat+.024,.49)
-    write('y-clap',y,'Y-Clap · Drum and Claps')
     celebration=empty(3.60)
     # A stylized stadium boom is a studio percussion mix, not a cannon sample.
     overlay(celebration,low,.045,1.25,.14)

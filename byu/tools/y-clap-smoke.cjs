@@ -11,6 +11,7 @@ const shots = process.env.REVIEW_SCREENSHOTS;
 if(shots) fs.mkdirSync(shots,{recursive:true});
 const KEY='customyclapchantbx';
 const CLAP='/byu/assets/pressbox/y-clap.mp3';
+const CLAP_ASSET=CLAP+'?v=repeat-rhythm-1';
 
 async function main(){
  const browser = await chromium.launch({executablePath:process.env.REVIEW_CHROMIUM||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
@@ -55,20 +56,22 @@ async function main(){
    await Promise.all([jumbo.goto(new URL('/byu/projector/',site).href),host.goto(new URL('/byu/?view=control',site).href)]);
    await jumbo.waitForSelector('#scene');
    assert.equal(await jumbo.locator('.yclap-stage').count(),0,'no idle visuals');
-   assert.equal(await jumbo.evaluate(clap=>testPlayers.filter(p=>p.src.endsWith(clap)).every(p=>p.paused),CLAP),true,'no idle audio');
+   assert.equal(await jumbo.evaluate(clap=>testPlayers.filter(p=>p.src.endsWith(clap)).every(p=>p.paused),CLAP_ASSET),true,'no idle audio');
    await host.getByRole('button',{name:'Y-Clap',exact:true}).click();
    await jumbo.waitForSelector('.yclap-stage[data-phase="ready"]',{timeout:3000});
    await jumbo.waitForSelector('.yclap-stage[data-phase="rhythm"]',{timeout:5500});
    if(!blocked){
-    const measured=await jumbo.evaluate(clap=>{const player=testPlayers.find(p=>p.src.endsWith(clap));return {playing:!player.paused,time:player.currentTime}},CLAP);
-    assert.ok(measured.playing&&measured.time>=2.55&&measured.time<4.5,'clap phase follows MP3 clock');
+    const measured=await jumbo.evaluate(clap=>{const player=testPlayers.find(p=>p.src.endsWith(clap));return {playing:!player.paused,time:player.currentTime}},CLAP_ASSET);
+    assert.ok(measured.playing&&measured.time>=.38&&measured.time<2.12,'clap phase follows MP3 clock');
    }
+   assert.deepEqual(await jumbo.locator('.yclap-group').evaluateAll(rows=>rows.map(row=>[...row.children].map(el=>el.dataset.hit))),Array.from({length:7},()=>['drum','drum','clap']));
+   assert.equal(await jumbo.locator('.yclap-hint').textContent(),'DRUM • DRUM • CLAP');
    if(shots&&!blocked&&!cloud)await jumbo.screenshot({path:path.join(shots,'Y-Clap - Follow the beat.jpg'),type:'jpeg',quality:89});
-   await jumbo.waitForSelector('.yclap-stage[data-phase="shout"]',{timeout:8500});
+   await jumbo.waitForSelector('.yclap-stage[data-phase="shout"]',{timeout:11500});
    assert.equal(await jumbo.locator('.yclap-call').textContent(),'COUGARS!');
    if(!blocked){
-    const measured=await jumbo.evaluate(clap=>testPlayers.find(p=>p.src.endsWith(clap)).currentTime,CLAP);
-    assert.ok(measured>=9.2&&measured<10.8,'shout follows MP3 clock');
+    const measured=await jumbo.evaluate(clap=>testPlayers.find(p=>p.src.endsWith(clap)).currentTime,CLAP_ASSET);
+    assert.ok(measured>=9.58&&measured<10.8,'shout follows MP3 clock');
    }
    if(mobile) assert.equal(await jumbo.locator('.yclap-call').evaluate(el=>getComputedStyle(el).animationName),'none');
    if(cloud){
@@ -84,7 +87,7 @@ async function main(){
     await host.getByRole('button',{name:'Stop effects',exact:true}).click();
    }
    await jumbo.waitForSelector('.yclap-stage',{state:'detached',timeout:3500});
-   assert.equal(await jumbo.evaluate(clap=>testPlayers.filter(p=>p.src.endsWith(clap)).every(p=>p.paused),CLAP),true);
+   assert.equal(await jumbo.evaluate(clap=>testPlayers.filter(p=>p.src.endsWith(clap)).every(p=>p.paused),CLAP_ASSET),true);
    await jumbo.reload();
    await jumbo.waitForSelector('#scene');
    assert.equal(await jumbo.locator('.yclap-stage').count(),0,'reload does not replay opt-in audio');
