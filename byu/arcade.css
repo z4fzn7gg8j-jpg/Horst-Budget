@@ -159,3 +159,24 @@
   mask:url('/byu/assets/pressbox/cosmo-run-mask.svg') center/100% 100% no-repeat;
 }
 .arcade-poster[data-mode="run"] strong{text-shadow:0 2px 7px #000,0 0 14px #06142c}
+
+/* Cougar Tail Chase: keep the directional pad large enough to play by feel.
+   This does not change End Zone Dash or the score/field size. */
+.arcade-game[data-mode="snake"] .arcade-pad{
+  --tail-key:clamp(56px,16.4vw,68px);
+  grid-template-columns:repeat(3,var(--tail-key));gap:6px;
+}
+.arcade-game[data-mode="snake"] .arcade-pad button{
+  width:var(--tail-key);height:var(--tail-key);min-height:var(--tail-key);
+  display:grid;place-items:center;
+  padding:0;font-size:clamp(30px,8.5vw,40px);line-height:1;
+  color:#f0fff8;border-color:#7acbac9c;background:#123a3d;
+}
+.arcade-game[data-mode="snake"] .arcade-pad button:is(:active,[data-pressed="true"]){
+  background:#2d7067;color:#fff;
+}
+@media(max-height:480px) and (orientation:landscape){
+  .arcade-game[data-mode="snake"] .arcade-inputs{max-width:190px}
+  .arcade-game[data-mode="snake"] .arcade-pad{--tail-key:56px}
+  .arcade-game[data-mode="snake"] .arcade-pad button{font-size:32px}
+}

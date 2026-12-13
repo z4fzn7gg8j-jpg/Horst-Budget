@@ -1,8 +1,8 @@
 /* Run from repository root: CHROMIUM=/path/to/chromium node byu/tests/arcade-rematch.cjs */
 const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'../..'),base='https://stadium-rematch.test';
-const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.webp':'image/webp'};
+const root=path.resolve(__dirname,'../..'),base='https://localhost';
+const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml'};
 async function main(){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--no-sandbox']});
  try{

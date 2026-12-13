@@ -1,7 +1,7 @@
 /* From repo root: CHROMIUM=/path/to/chromium node byu/tests/cosmo-cutout.cjs */
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const root=path.resolve(__dirname,'../..'),base='https://cosmo.test';
+const root=path.resolve(__dirname,'../..'),base='https://localhost';
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp'};
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--no-sandbox']});
