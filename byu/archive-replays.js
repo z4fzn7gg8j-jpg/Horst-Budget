@@ -1,11 +1,12 @@
 /* Official source players. Selection is local to the host and never writes cue settings. */
 (function(){
 'use strict';
+// These existing source windows are candidates; exact spoken words need an audio review.
 const radio=[
- {wire:'customrpltd05clipx',group:'td',cue:'touchdown',audioTrack:'2446567947',label:'Bear Bachmeier 22-yard touchdown',visualPlayer:'bear',start:1,end:13},
- {wire:'customrpltd06clipx',group:'td',cue:'touchdown',audioTrack:'2446560876',label:'LJ Martin touchdown',visualPlayer:'lj',artwork:true,start:1,end:13},
- {wire:'customrpltd07clipx',group:'td',cue:'touchdown',audioTrack:'2446514724',label:'Legend Glasker 77-yard touchdown',visualPlayer:'legend',start:1,end:13},
- {wire:'customrplpk02clipx',group:'pick',cue:'interception',audioTrack:'2446574598',label:'Tommy Prassas pick-six',start:1,end:13}
+ {wire:'customrpltd05clipx',group:'td',cue:'touchdown',audioTrack:'2446567947',label:'Bear Bachmeier 22-yard touchdown',visualPlayer:'bear',start:7,end:13,verified:false},
+ {wire:'customrpltd06clipx',group:'td',cue:'touchdown',audioTrack:'2446560876',label:'LJ Martin touchdown',visualPlayer:'lj',artwork:true,start:7,end:13,verified:false},
+ {wire:'customrpltd07clipx',group:'td',cue:'touchdown',audioTrack:'2446514724',label:'Legend Glasker 77-yard touchdown',visualPlayer:'legend',start:7,end:13,verified:false},
+ {wire:'customrplpk02clipx',group:'pick',cue:'interception',audioTrack:'2446574598',label:'Tommy Prassas pick-six',start:7,end:13,verified:false}
 ];
 const sources=[
  {wire:'customrpltd03clipx',group:'td',cue:'touchdown',id:'Icd83RPhMQk',label:'Chase Roberts toe-tap touchdown',photo:'cougars-take-the-field',photoCredit:'Ken Lund · CC BY-SA 2.0',publisher:'BYU Cougars',audioCredit:'Greg Wrubell · BYU radio',start:19,end:28},
@@ -21,7 +22,7 @@ const playerCues=[
  {...radio[1],wire:'customhero02clipxx',player:'lj',button:'LJ Touchdown',title:'LJ TOUCHDOWN!',subtitle:'LJ MARTIN / RUNNING BACK',number:'4',artwork:true},
  {...radio[2],wire:'customhero03clipxx',player:'legend',button:'Legend Glasker Touchdown',title:'GLASKER TOUCHDOWN!',subtitle:'LEGEND GLASKER',number:'1'},
  {wire:'customhero04clipxx',player:'satuala',group:'six',cue:'interception',button:'Satuala Pick-Six',title:'SATUALA PICK-SIX!',subtitle:'FALETAU SATUALA / SAFETY',number:'11',start:0,end:0},
- {...radio[3],wire:'customhero05clipxx',player:'prassas',group:'six',button:'Prassas Pick-Six',title:'PRASSAS PICK-SIX!',subtitle:'TOMMY PRASSAS / SAFETY',start:1,end:13}
+ {...radio[3],wire:'customhero05clipxx',player:'prassas',group:'six',button:'Prassas Pick-Six',title:'PRASSAS PICK-SIX!',subtitle:'TOMMY PRASSAS / SAFETY',start:7,end:13,verified:false}
 ];
 const byKey=new Map([...sources,...radio,...playerCues].map(clip=>[clip.wire,Object.freeze(clip)]));
 for(const c of playerCues)byKey.set(c.wire.slice(0,-1),byKey.get(c.wire));
@@ -38,7 +39,7 @@ function choose(group,random=Math.random){
 }
 function defaultCommand(key,current){
  const group={touchdown:'td',interception:'pick',victory:'win'}[key];
- if(!group||current.videoKey||current.youtubeId||current.graphic==='uploaded')return null;
+ if(!group||current.videoKey||current.youtubeId||current.graphic==='uploaded'||(/^custom[a-z0-9]{12}$/.test(current.sound||'')))return null;
  // Victory Edition is deliberately photo-led; explicitly assigned video still plays.
  if(key==='victory'&&current.look==='alternate')return null;
  const clip=choose(group);
@@ -88,19 +89,22 @@ function loadRadioAPI(){
  }).catch(e=>{radioApi=null;throw e});
  return radioApi;
 }
+const MAX_CALL_SECONDS=6;
+function callWindow(clip){const start=Number(clip.start),end=Math.min(Number(clip.end),start+MAX_CALL_SECONDS);return Number.isFinite(start)&&Number.isFinite(end)&&start>=0&&end>start?{start,end}:null}
 function playRadio(clip,stage){
  stopRadio();
- if(!clip?.audioTrack||!stage)return Promise.resolve(false);
+ const range=clip&&callWindow(clip);
+ if(!clip?.audioTrack||!stage||!range)return Promise.resolve(false);
  const frame=document.createElement('iframe');
- frame.className='touchdown-radio-player'+(clip.artwork?' touchdown-radio-artwork':'');frame.allow='autoplay; encrypted-media';
+ frame.className='touchdown-radio-player radio-call-compact';frame.allow='autoplay; encrypted-media';
  frame.title=clip.label+' · BYU Sports Network radio';
  frame.referrerPolicy='strict-origin-when-cross-origin';
  const params=new URLSearchParams({url:'https://api.soundcloud.com/tracks/'+clip.audioTrack,
-  visual:clip.artwork?'true':'false',auto_play:'false',show_artwork:clip.artwork?'true':'false',show_comments:'false',
+  visual:'false',auto_play:'false',show_artwork:'false',show_comments:'false',
   show_playcount:'false',show_user:'true',buying:'false',sharing:'false',download:'false'});
  frame.src='https://w.soundcloud.com/player/?'+params;
  stage.append(frame);
- let settle;const result=new Promise(resolve=>{settle=resolve});const r={frame,player:null,deadline:null,end:null,settle};liveRadio=r;
+ let settle;const result=new Promise(resolve=>{settle=resolve});const r={frame,player:null,deadline:null,end:null,settle,audible:false};liveRadio=r;
  r.deadline=setTimeout(()=>{if(liveRadio===r)stopRadio()},5000);
  loadRadioAPI().then(()=>{
   if(liveRadio!==r)return;
@@ -108,20 +112,28 @@ function playRadio(clip,stage){
   player.bind(event.ERROR,()=>{if(liveRadio===r)stopRadio()});
   player.bind(event.READY,()=>{
    if(liveRadio!==r)return;
-   player.seekTo(clip.start*1000);player.setVolume(95);player.play();
+   player.setVolume(0);player.seekTo(range.start*1000);player.play();
   });
   player.bind(event.PLAY,()=>{
    if(liveRadio!==r)return;
    if(r.finished){r.player?.pause();return}
-   r.settle(true);clearTimeout(r.deadline);
-   if(r.end==null)r.end=setTimeout(()=>finishRadio(r,clip.artwork),(clip.end-clip.start)*1000+200);
+   // Wait for a confirmed position before making any audio audible.
+   // PLAY alone does not establish that the asynchronous seek succeeded.
+   player.getPosition(position=>progress(position));
   });
-  player.bind(event.PLAY_PROGRESS,({currentPosition})=>{
-   if(currentPosition>=clip.end*1000)finishRadio(r,clip.artwork);
-  });
-  player.bind(event.FINISH,()=>finishRadio(r,clip.artwork));
+  function progress(currentPosition){
+   if(liveRadio!==r||r.finished||!Number.isFinite(currentPosition))return;
+   if(currentPosition>=range.end*1000){stopRadio();return}
+   if(currentPosition<range.start*1000-100){if(r.audible)stopRadio();return}
+   if(!r.audible){
+    r.audible=true;player.setVolume(100);r.settle(true);clearTimeout(r.deadline);
+    r.end=setTimeout(()=>stopRadio(),Math.min(MAX_CALL_SECONDS*1000,Math.max(0,range.end*1000-currentPosition)));
+   }
+  }
+  player.bind(event.PLAY_PROGRESS,({currentPosition})=>progress(currentPosition));
+  player.bind(event.FINISH,()=>stopRadio());
  }).catch(()=>{if(liveRadio===r)stopRadio()});
  return result;
 }
-window.ByuArchiveReplays={fromWire,defaultCommand,pickSix,playerCommand,playerCues,playRadio,stopRadio,clearRadioArt:()=>{if(liveRadio?.finished)stopRadio()}};
+window.ByuArchiveReplays={fromWire,defaultCommand,pickSix,playerCommand,playerCues,callWindow,playRadio,stopRadio,clearRadioArt:()=>{if(liveRadio?.finished)stopRadio()}};
 })();
