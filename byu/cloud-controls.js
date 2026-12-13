@@ -3,7 +3,7 @@
 'use strict';
 const cfg=window.BYU_RELAY_CONFIG||{},allowed=new Set(['normal','resume','next','clear','hold','cue','mute','sound','leaderboard','preview']);let role='',cursor=0,live=false,projectorAt=0,lastAck=0,pending=0,stopped=false,timer=null,beat=0,receiver=null,chain=Promise.resolve();
 const el=()=>document.getElementById('cloudControlStatus');
-function status(msg){const e=el();if(e){e.textContent=msg;e.hidden=role==='projector'&&live}}
+function status(msg){const e=el();if(e){e.textContent=msg;e.hidden=role==='projector'&&live&&!msg.includes('failed')}}
 async function request(op,body={}){const res=await fetch(cfg.endpoint,{method:'POST',headers:{apikey:cfg.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({op,...body}),cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});const data=await res.json();if(!res.ok)throw Error(data.error||'Cloud controls unavailable');return data}
 async function ack(id=0){await request('cloud_ack',{ack:id});beat=Date.now()}
 async function poll(){if(stopped)return;try{const data=await request('cloud_poll',{role,after:cursor});live=true;for(const row of data.messages||[]){cursor=Math.max(cursor,Number(row.id)||0);if(role==='projector'){if(row.kind!=='command'||!allowed.has(row.payload?.action))continue;try{receiver?.({...row.payload,type:'command'});await ack(Number(row.id))}catch(e){console.error('Cloud command failed',e);status('Jumbotron command failed: '+e.message)}}else if(row.payload?.device==='cloud-projector'){const seen=Date.parse(row.created_at);if(Number.isFinite(seen))projectorAt=Math.max(projectorAt,seen);lastAck=Math.max(lastAck,Number(row.payload.ack)||0)}}
