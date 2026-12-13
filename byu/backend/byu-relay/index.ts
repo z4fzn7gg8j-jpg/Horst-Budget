@@ -32,7 +32,7 @@ async function networkOwner(b){
  return b.network;
 }
 async function relay(p,kind,payload,toRole,toId=null){await db('byu_stadium_messages','','POST',{session_id:p.sid,from_id:p.id,to_role:toRole,to_id:toId,kind,payload})}
-function validateActivity(b,p){const a=b.payload||{};if(!uuid.test(a.id)||!([...games,...cams].includes(a.kind))||typeof a.name!=='string'||!a.name.trim()||a.name.length>20)fail(400,'Invalid activity');const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;const game=games.includes(a.kind);if(game&&![30,60,90].includes(a.duration))fail(400,'Invalid duration');if(a.score!=null&&!integer(a.score,0,100000))fail(400,'Invalid score');if(a.seconds!=null&&!integer(a.seconds,0,90))fail(400,'Invalid time');return {id:a.id,member:p.id,kind:a.kind,name:a.name.trim(),duration:game?a.duration:0,score:game?a.score??0:null,seconds:game?a.seconds??a.duration:null,finished:game&&a.finished?Date.now():null}}
+function validateActivity(b,p){const a=b.payload||{};if(!uuid.test(a.id)||!([...games,...cams].includes(a.kind))||typeof a.name!=='string'||!a.name.trim()||a.name.length>20)fail(400,'Invalid activity');const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;const roar=a.kind==='Roar Cam',game=games.includes(a.kind)||roar;if(roar&&a.duration!==30&&a.duration!==0)fail(400,'Invalid Roar Cam duration');if(game&&!roar&&![30,60,90].includes(a.duration))fail(400,'Invalid duration');if(a.score!=null&&!integer(a.score,0,roar?100:100000))fail(400,'Invalid score');if(a.seconds!=null&&!integer(a.seconds,0,roar?30:90))fail(400,'Invalid time');return {id:a.id,member:p.id,kind:a.kind,name:a.name.trim(),duration:roar?30:game?a.duration:0,score:game?a.score??0:null,seconds:game?a.seconds??(roar?30:a.duration):null,level:roar?(integer(a.level,0,100)?a.level:a.score??0):undefined,finished:game&&a.finished?Date.now():null}}
 
 const MEDIA_BUCKET='byu-playback-cache',MEDIA_TTL=7*86400000;
 const mediaTypes=new Set(['audio/mpeg','audio/mp4','audio/aac','audio/wav','audio/x-wav','audio/aiff','audio/x-aiff','audio/x-caf','audio/flac','audio/ogg','audio/webm','video/mp4','video/webm','video/quicktime']);
@@ -114,7 +114,7 @@ else if(b.op==='open'){
  else fail(403,'Signal direction denied');
  }else fail(403,'Action not permitted');out={ok:true};
  }else if(b.op==='score'){
- if(p.role!=='guest')fail(403,'Guest only');const a=validateActivity(b,p);if(!games.includes(a.kind)||!a.finished||a.score==null)fail(400,'Completed game required');
+ if(p.role!=='guest')fail(403,'Guest only');const a=validateActivity(b,p);if(!(games.includes(a.kind)||a.kind==='Roar Cam')||!a.finished||a.score==null)fail(400,'Completed game required');
  const existing=await db('byu_stadium_scores',qs({session_id:'eq.'+p.sid,activity_id:'eq.'+a.id,limit:'1'}));if(!existing.length)await db('byu_stadium_scores','','POST',{session_id:p.sid,activity_id:a.id,guest_id:p.id,nickname:a.name,game:a.kind,duration:a.duration,score:a.score});else if(existing[0].guest_id!==p.id)fail(403,'Score owner mismatch');out={ok:true};
  }else if(b.op==='scores'){if(p.role==='reaction')fail(403,'Camera has no leaderboard access');
  const ids=await db('byu_stadium_sessions',qs({owner_id:'eq.'+s.owner_id,select:'id',order:'created_at.desc',limit:'100'}));const filter='in.('+ids.map(x=>x.id).join(',')+')';

@@ -1,0 +1,1 @@
+(function(){'use strict';function score(samples){if(!samples?.length)return 0;let sum=0;for(const s of samples)sum+=Number.isFinite(s)?s*s:0;const rms=Math.sqrt(sum/samples.length);const db=20*Math.log10(Math.max(rms,0.000001));return Math.max(0,Math.min(100,Math.round((db+55)*100/50)))}window.ByuRoar={score}})();
