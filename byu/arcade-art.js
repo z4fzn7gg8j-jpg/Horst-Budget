@@ -27,7 +27,7 @@
     const lo=34+half+20,hi=606-half-20;
     if(x<=lo){x=lo;dir=1}if(x>=hi){x=hi;dir=-1}
     const motion=dir*(front.pace+(i%3)*.22);
-    return {x,y:78+41*i,s:motion};
+    return {x,y:67+46*i,s:motion};
   }
   function dashCollision(x,y,lanes,t,score){
     const center=x+13,half=dashGap(t,score)/2;
@@ -459,8 +459,9 @@
       if(k.phase===0||k.phase===1){
         const isAim=k.phase===0,v=isAim?(k.aim+1)/2:k.power;
         box(c,110,268,420,17,'#071622');const target=isAim?clamp((1-k.wind*k.distance/45)/2,0,1):kickTarget(k.distance);
-        const low=isAim?target-.065:Math.max(0,target-.105);
-        box(c,110+420*Math.max(0,low),268,420*(isAim?.13:1-low),'#79cc92');
+        const half=kickOutcome(k.aim,k.power,k.distance,k.wind).accuracy/2;
+        const low=clamp(isAim?target-half:target-.105,0,1),high=clamp(isAim?target+half:1,0,1);
+        box(c,110+420*low,268,420*(high-low),'#79cc92');
         box(c,110+420*clamp(v,0,1)-3,265,6,23,'#fff');
         type(c,isAim?'TAP TO LOCK AIM':'TAP TO LOCK POWER',320,307,15,'#ffffff','center');
       }else type(c,k.phase===2?'KICK IS IN THE AIR':k.result===1?'IT’S GOOD!':k.result===2?'SHORT':'NO GOOD',320,300,23,k.result===1?'#b9ffcf':warm,'center');

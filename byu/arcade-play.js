@@ -70,7 +70,7 @@
     let py = 250, vy = 0, obstacleAt = 9, hurdleIndex=0, jumpUntil=-1, obstacles = [], dashX = 307, dashY = 285, sprintAt = 0, sprintEnds=0, hitAt = 0;
     let body = [[10, 7], [9, 7], [8, 7]], food = [19, 6], direction = [1, 0], turns = [], moveAt = 9;
     let lastTime = duration, lastScore = 0, trailPrevious = null, trailAt=0;
-    let lanes = [320,390,310,245,315].map((x,i)=>({x:x+(random()-.5)*24,y:78+i*41,s:(i%2?-1:1)*(1.25+i*.12)}));
+    let lanes = [320,390,310,245,315].map((x,i)=>({x:x+(random()-.5)*24,y:67+i*46,s:(i%2?-1:1)*(1.25+i*.12)}));
     let kick={phase:0,aim:0,power:0,distance:20,wind:0,flight:0,offset:0,result:0},kickAt=0,makes=0;
     const newKick=()=>{kick={phase:0,aim:0,power:0,distance:Math.min(62,20+makes*5),wind:makes===0?0:(random()-.5)*Math.min(.36,.12+makes*.045),flight:0,offset:0,result:0};kickAt=tick};
     const model = () => ({ mode, tick, px: 65, py, vy, obstacles: [...obstacles], dashX, dashY, lanes: lanes.map(l => ({ ...l })),
