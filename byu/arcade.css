@@ -181,8 +181,7 @@
   .arcade-game[data-mode="snake"] .arcade-pad button{font-size:32px}
 }
 
-/* Five games on the same guest playbill. The two quick games play without
-   a QR during commercials or while the family watches remotely. */
+/* Standalone game selections. */
 .guest-arcade-picks .arcade-poster[data-mode="drive"]{
   --arcade-accent:#ffdc9d;--arcade-paper:#f5f7f6;
   background:linear-gradient(17deg,#0a101cf9 2%,#0b1524e0 27%,#09132206 90%),
@@ -200,3 +199,5 @@
   .guest-arcade-picks .arcade-poster{grid-column:span 2}
   .guest-arcade-picks a.arcade-poster{grid-column:span 3}
 }
+
+.arcade-game[data-mode="kick"],.arcade-poster[data-mode="kick"],.arcade-spectator[data-mode="kick"]{--arcade-accent:#f8d88f;--arcade-obscure:#071a2a;--arcade-photo:url('/byu/assets/pressbox/stadium-wasatch.webp')}.arcade-game[data-mode="kick"] .kick-action{min-height:65px;width:min(100%,270px);font-size:20px;touch-action:manipulation}.arcade-game[data-mode="kick"] .kick-action:disabled{opacity:.6}

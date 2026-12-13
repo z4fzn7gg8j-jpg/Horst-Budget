@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const cfg=window.BYU_RELAY_CONFIG||{},listeners=new Set(),peers=new Map();
-const arcadeKinds=new Set(['Cosmo Run','End Zone Dash','Cougar Tail Chase']);
+const arcadeKinds=new Set(['Cosmo Run','End Zone Dash','Cougar Tail Chase','Field Goal Challenge']);
 const pendingRounds=new Map();let flushRoundsTask=null,gameHeartbeatBusy=false;let uploadPeer=null,uploadChannel=null;
 let retryMedia=null,deviceTimer=null,mediaOfferBusy=false;let role='',session=null,pollTimer=null,scoreTimer=null,stopped=false,cursor=0,activity=null,guestPeer=null,guestChannel=null,guestStream=null,lastHeartbeat=0,sendChain=Promise.resolve(),polling=false,connected=false,joinTask=null;
 let pendingInvite=null,guestJoinRetry=null,guestJoinAttempts=0;

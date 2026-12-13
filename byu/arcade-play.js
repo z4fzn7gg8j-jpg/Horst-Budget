@@ -2,13 +2,14 @@
 (function () {
   'use strict';
   const rules = window.ByuArcadeArt.rules;
-  const titles = { run: 'Cosmo Run', dash: 'End Zone Dash', snake: 'Cougar Tail Chase' };
+  const titles = { run: 'Cosmo Run', dash: 'End Zone Dash', snake: 'Cougar Tail Chase', kick:'Field Goal Challenge' };
   const copy = {
     run: ['01 / SOUTH TUNNEL', 'Single hurdles build into doubles and fast, staggered runs. Clear each hurdle to bank 10 points.'],
-    dash: ['02 / GOAL LINE', 'Read the defensive front. Gold arcs mark rushers tracking you. Save your sprint for a real gap.'],
-    snake: ['03 / TRAINING GRID', 'Collect footballs and dodge red pockets. Green sideline tunnels take you across the court.']
+    dash: ['02 / GOAL LINE', 'Five lines of defenders guard the end zone. Find the moving gaps. Sprint through an opening; tackles cost time.'],
+    snake: ['03 / TRAINING GRID', 'Collect footballs and dodge red pockets. Green sideline tunnels take you across the court.'],
+    kick:['04 / SPECIAL TEAMS','Tap once to lock your aim (allow for wind), then tap again to set power. Kicks get longer and tougher with each make.']
   };
-  const keyboard = {run:'Keyboard: Space or Up Arrow to jump.',dash:'Keyboard: arrow keys to steer; Space to sprint.',snake:'Keyboard: arrow keys to turn.'};
+  const keyboard = {run:'Keyboard: Space or Up Arrow to jump.',dash:'Keyboard: arrow keys to steer; Space to sprint.',snake:'Keyboard: arrow keys to turn.',kick:'Keyboard: Space to aim and kick.'};
   const arrows = { up: ['↑', 'Up'], down: ['↓', 'Down'], left: ['←', 'Left'], right: ['→', 'Right'] };
   const keymap = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', ' ': 'jump' };
   const movement = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -41,12 +42,12 @@
     const [strap, instructions] = copy[mode];
     const random=options.random;
     const duration = [30, 60, 90].includes(Number(options.duration)) ? Number(options.duration) : 60;
-    const pointerButtons = mode === 'run' ? action('jump', 'JUMP', 'Jump', 'arcade-jump') :
+    const pointerButtons = mode === 'kick' ? action('jump','LOCK AIM','Aim and kick','arcade-jump kick-action') : mode === 'run' ? action('jump', 'JUMP', 'Jump', 'arcade-jump') :
       '<div class="arcade-pad">' + Object.entries(arrows).map(([key, data]) => action(key, ...data, 'arcade-' + key)).join('') + '</div>' +
       (mode === 'dash' ? action('jump', 'SPRINT', 'Sprint', 'arcade-jump') : '');
     scene.innerHTML = '<section class="arcade-game" data-mode="' + mode + '">' +
       '<header class="arcade-chapter"><div class="arcade-kicker">' + strap + '</div><h2>' + titles[mode] + '</h2><span class="arcade-edition" aria-hidden="true">' +
-      ({run:'SPEED / TIMING',dash:'AGILITY / BURST',snake:'CONTROL / VISION'}[mode]) + '</span></header>' +
+      ({run:'SPEED / TIMING',dash:'AGILITY / BURST',snake:'CONTROL / VISION',kick:'ACCURACY / POWER'}[mode]) + '</span></header>' +
       '<p class="arcade-directions" id="arcadeDirections">' + instructions +
       '<span class="arcade-keyboard"> ' + keyboard[mode] + ' Escape to exit.</span></p>' +
       (options.relay ? '<p data-arcade-connection class="arcade-connection" role="status">' +
@@ -69,9 +70,11 @@
     let py = 250, vy = 0, obstacleAt = 9, hurdleIndex=0, jumpUntil=-1, obstacles = [], dashX = 307, dashY = 285, sprintAt = 0, sprintEnds=0, hitAt = 0;
     let body = [[10, 7], [9, 7], [8, 7]], food = [19, 6], direction = [1, 0], turns = [], moveAt = 9;
     let lastTime = duration, lastScore = 0, trailPrevious = null, trailAt=0;
-    let lanes = Array.from({ length: 5 }, (_, i) => ({ x: (98 + i * 145 + random() * 63) % 640, y: 84 + 38 * i, s: (i % 2 ? -1 : 1) * (1.7 + i * .3) }));
+    let lanes = [320,390,310,245,315].map((x,i)=>({x:x+(random()-.5)*24,y:78+i*41,s:(i%2?-1:1)*(1.25+i*.12)}));
+    let kick={phase:0,aim:0,power:0,distance:20,wind:0,flight:0,offset:0,result:0},kickAt=0,makes=0;
+    const newKick=()=>{kick={phase:0,aim:0,power:0,distance:Math.min(62,20+makes*5),wind:makes===0?0:(random()-.5)*Math.min(.36,.12+makes*.045),flight:0,offset:0,result:0};kickAt=tick};
     const model = () => ({ mode, tick, px: 65, py, vy, obstacles: [...obstacles], dashX, dashY, lanes: lanes.map(l => ({ ...l })),
-      body: body.map(p => [...p]), food: [...food], dir: [...direction] });
+      body: body.map(p => [...p]), food: [...food], dir: [...direction],...(mode==='kick'?{kick:{...kick}}:{}) });
     function releaseAll() { keys.clear(); pointers.clear(); }
     function dispose() {
       if (disposed) return;
@@ -117,9 +120,13 @@
       }
       if (mode === 'dash') {
         if (k === 'jump' && tick >= sprintAt && tick >= hitAt) {
-          sprintAt = tick + 104; // Recharge takes 2.6 seconds.
-          sprintEnds = tick + 10;
-        } else if (movement[k] && tick >= hitAt) moveDash(movement[k], 7);
+          sprintAt = tick + 145; // Recharge takes 3.6 seconds.
+          sprintEnds = tick + 8;
+        } else if (movement[k] && tick >= hitAt){moveDash(movement[k],3);if(collision())resetDash(true);}
+      }
+      if(mode==='kick'&&k==='jump'){
+        if(kick.phase===0){kick.phase=1;kickAt=tick;kick.power=0}
+        else if(kick.phase===1){const outcome=rules.kickOutcome(kick.aim,kick.power,kick.distance,kick.wind);kick.offset=outcome.offset;kick.result=outcome.good?1:outcome.short?2:3;kick.phase=2;kickAt=tick;kick.flight=0}
       }
       if (mode === 'snake' && movement[k] && turns.length < 2) {
         const d = movement[k], prev = turns[turns.length - 1] || direction;
@@ -145,17 +152,17 @@
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, e => pointers.delete(e.pointerId)));
       b.addEventListener('click', e => { if (e.detail === 0) input(b.dataset.game); });
     });
-    board.addEventListener('click', () => { if (mode === 'run') input('jump'); });
+    board.addEventListener('click', () => { if (mode === 'run'||mode==='kick') input('jump'); });
     exit.onclick = () => { dispose(); options.exit?.(); };
     replay.onclick = () => { dispose(); options.again?.(); };
     rematch.onclick=()=>{ if(done&&options.rematch)options.rematch(score); };
     function moveDash(d, speed) { dashX = clamp(dashX + d[0] * speed, 33, 579); dashY = clamp(dashY + d[1] * speed, 30, 285); }
     function collision() {
-      return lanes.some(l => dashX + 24 > l.x + 6 && dashX + 1 < l.x + 37 && dashY + 22 > l.y + 1 && dashY + 2 < l.y + 22);
+      return rules.dashCollision(dashX,dashY,lanes,tick,score);
     }
     function resetDash(tackle) {
-      if (tackle) { streak = 0; hitAt = tick + 12; }
-      else { streak++; score += 6 + Math.min(6, streak - 1); }
+      if (tackle) { streak = 0; hitAt = tick + 32; status.textContent='Tackled! Find the next opening.'; }
+      else { streak++; score += 6 + Math.min(6, streak - 1); status.textContent='Touchdown! Next drive.'; }
       sprintEnds=tick;dashY = 285; dashX = 307;
     }
     function update() {
@@ -181,13 +188,19 @@
           const sprinting=tick<sprintEnds;
           if(sprinting)y=-1;
           if(x||y){
-            const ratio=x&&y ? .707106781 : 1,speed=sprinting?13.7:6.3;
+            const ratio=x&&y ? .707106781 : 1,speed=sprinting?10.5:5.4;
             // Substeps keep a sprint from skipping collision in a tight gap.
             for(let i=0;i<3;i++){moveDash([x,y],speed*ratio/3);if(collision()){resetDash(true);return;}}
           }
           if (collision()) resetDash(true);
           else if (dashY < 53) resetDash(false);
         }
+      } else if(mode==='kick'){
+        const elapsed=tick-kickAt;
+        if(kick.phase===0)kick.aim=Math.sin(elapsed*(.064+makes*.0035));
+        else if(kick.phase===1)kick.power=(Math.sin(elapsed*(.055+makes*.0025)-Math.PI/2)+1)/2;
+        else if(kick.phase===2){kick.flight=Math.min(1,elapsed/35);if(kick.flight===1){kick.phase=3;kickAt=tick;if(kick.result===1){makes++;score+=3;status.textContent='Field goal! '+score+' points.'}else status.textContent=kick.result===2?'Kick fell short. Try again.':'Missed wide. Try again.'}}
+        else if(elapsed>=40)newKick();
       } else if (tick >= moveAt) {
         const hazard=rules.pocket(tick);
         if(rules.inside(hazard,food)&&body.length<430)food=rules.tailFood(body,tick,random);
@@ -221,11 +234,12 @@
       const snapshot = model();
       window.ByuArcadeArt.draw(c, snapshot, 0, trailPrevious, false, { score, ready: !started ? 'SET' : '', trailBlend: clamp((now - trailAt) / 85, 0, 1) });
       if(meter){
-        const charge=clamp(Math.round(100*(1-(sprintAt-tick)/104)),0,100);
+        const charge=clamp(Math.round(100*(1-(sprintAt-tick)/145)),0,100);
         if(meter.value!==charge)meter.value=charge;
         const note=tick<sprintEnds?'BURST':charge===100?'READY':'RECHARGING';
         if(meterNote.textContent!==note)meterNote.textContent=note;
       }
+      if(mode==='kick'){const b=buttons[0];if(b){b.textContent=kick.phase===0?'LOCK AIM':kick.phase===1?'KICK':kick.phase===2?'IN FLIGHT':'NEXT KICK';b.disabled=kick.phase>=2;}}
       if (score !== lastScore) { scoreLine.children[1].textContent = String(score); lastScore = score; }
       if (seconds !== lastTime) { scoreLine.children[2].textContent = seconds + 's'; lastTime = seconds; }
       if (now - lastPublish >= 100) { options.update?.(snapshot, score, seconds); lastPublish = now; }

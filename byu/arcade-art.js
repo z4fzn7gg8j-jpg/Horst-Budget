@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const W = 640, H = 320, ice = '#d6e7f3', royal = '#003da5', warm = '#ffd297';
-  const titles = { run: 'COSMO RUN', dash: 'END ZONE DASH', snake: 'COUGAR TAIL CHASE' };
+  const titles = { run: 'COSMO RUN', dash: 'END ZONE DASH', snake: 'COUGAR TAIL CHASE', kick:'FIELD GOAL CHALLENGE' };
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
   const speed = t => 5 + Math.min(5.4, t / 330);
   const runGap = (t, n, random = Math.random) => {
@@ -10,32 +10,37 @@
     const cadence = t < 840 ? [16, 72] : [18, 48, 15, 61];
     return cadence[n % cadence.length] + Math.floor(random() * (cadence[n % cadence.length] < 23 ? 2 : 13));
   };
-  const dashZone = (t, score) => Math.min(3, 1 + Math.floor(t / 470) + Math.floor(score / 20));
+  // Five full-width defensive formations. Each row has one visible, moving opening.
+  const dashZone=(t,score)=>Math.min(5,1+Math.floor(t/480)+Math.floor(score/24));
   const fronts=[
-    {name:'WIDE ZONE',call:'Build speed before they close',home:[75,119,159,202,238],band:33,reach:111,pace:0},
-    {name:'EDGE CONTAIN',call:'Cut inside the rushing edge',home:[78,110,149,210,245],band:46,reach:145,pace:7.3},
-    {name:'MIDDLE CLAMP',call:'Pull pressure wide, then cut',home:[86,129,157,181,233],band:45,reach:126,pace:7.8},
-    {name:'RED ZONE PRESSURE',call:'Save your burst for open grass',home:[77,104,135,181,227],band:50,reach:152,pace:8.7}
+    {name:'FIRST DRIVE',call:'Find the gap in each line',gap:132,pace:1.25},
+    {name:'TIGHT COVERAGE',call:'Cut between the lines',gap:113,pace:1.65},
+    {name:'PRESSURE FRONT',call:'Time your sprint',gap:96,pace:2.0},
+    {name:'GOAL-LINE STAND',call:'Stay patient, then burst',gap:85,pace:2.45},
+    {name:'ELITE DEFENSE',call:'Every step counts',gap:74,pace:2.9}
   ];
-  function dashFront(t,score){
-    const stage=dashZone(t,score);
-    return stage===1?fronts[0]:stage===2?fronts[score%2===0?1:2]:fronts[3];
+  const dashFront=(t,score)=>fronts[dashZone(t,score)-1];
+  const dashGap=(t,score)=>dashFront(t,score).gap;
+  function defender(lane,i,t,player,score){
+    const front=dashFront(t,score), half=front.gap/2;
+    let x=lane.x+lane.s, dir=Math.sign(lane.s)||1;
+    const lo=34+half+20,hi=606-half-20;
+    if(x<=lo){x=lo;dir=1}if(x>=hi){x=hi;dir=-1}
+    const motion=dir*(front.pace+(i%3)*.22);
+    return {x,y:78+41*i,s:motion};
   }
-  function dashRead(lane,i,t,player,score){
-    const front=dashFront(t,score);
-    const assigned=front===fronts[3]||front===fronts[1]&&(i===0||i>2)||front===fronts[2]&&(i===1||i===2||i===3);
-    return !!assigned&&Math.abs(player.y-lane.y)<front.band&&Math.abs(player.x+13-(lane.x+22))<front.reach;
+  function dashCollision(x,y,lanes,t,score){
+    const center=x+13,half=dashGap(t,score)/2;
+    return lanes.some(l=>y+22>l.y-2&&y+2<l.y+22&&(center-11<l.x-half||center+11>l.x+half));
   }
-  function defender(lane, i, t, player, score) {
-    const front=dashFront(t,score), home=front.home[i];
-    const amplitude=front===fronts[0]?0:front===fronts[3]?12:8;
-    const desiredY=home+Math.sin(t/(70-i*5)+i*1.7)*amplitude;
-    const base=1.95+i*.3+Math.min(3.3,t/570);
-    const patrol=((front===fronts[2]?i+1:i)%2?-1:1)*base;
-    const separation=player.x+13-(lane.x+22);
-    const target=dashRead(lane,i,t,player,score)?Math.sign(separation)*front.pace:patrol;
-    const motion=lane.s+clamp(target-lane.s,-.58,.58);
-    return {x:(lane.x+motion+640)%640,y:lane.y+clamp(desiredY-lane.y,-.65,.65),s:motion};
+  const dashRead=()=>false;
+  // Timed aim and power: crosswind shifts the ball; longer kicks need more power.
+  function kickTarget(distance){return Math.min(.96,.37+(distance-20)*.016);}
+  function kickOutcome(aim,power,distance,wind){
+    const target=kickTarget(distance),offset=aim+wind*(distance/45);
+    const accuracy=Math.max(.095,.21-(distance-20)*.0022);
+    const good=power>=target-.105&&Math.abs(offset)<=accuracy;
+    return {good,offset,short:power<target-.105,accuracy,target};
   }
   const gateRows=[7,3,10,5];
   function tailGate(t){
@@ -80,7 +85,7 @@
     for(let k=0;k<448;k++)if(!used.has(k))return [k%32,Math.floor(k/32)];
     return [...head];
   }
-  const rules = {speed,runGap,defender,dashZone,dashFront,dashRead,tailGate,tailStep,pocket,inside,tailFood};
+  const rules = {speed,runGap,defender,dashZone,dashFront,dashRead,dashGap,dashCollision,kickTarget,kickOutcome,tailGate,tailStep,pocket,inside,tailFood};
 
   const asset = name => { const im = new Image(); im.src = '/byu/assets/' + name + '.webp'; return im; };
   const cosmo=asset('IMG_0819'), tunnel=asset('pressbox/tunnel-at-dusk'), wasatch=asset('pressbox/stadium-wasatch'), teamY=asset('IMG_0806');
@@ -357,7 +362,7 @@
       c.globalAlpha=scenery*scenery*(3-2*scenery);
       c.drawImage(backdrop('run',runStage),0,0);
       c.globalAlpha=1;
-    }else c.drawImage(backdrop(s.mode,runStage),0,0);
+    }else {if(s.mode!=='kick')c.drawImage(backdrop(s.mode,runStage),0,0);}
     if (s.mode === 'run') {
       const pace = speed(t), distance=t<1782?5*t+t*t/660:5*1782+1782*1782/660+(t-1782)*10.4;
       for (let x = -(distance % 70); x < W; x += 70) {
@@ -417,14 +422,17 @@
       type(c,front.name,605,316,10,warm,'right',850);
       type(c,front.call,319,316,10,'#d8f3df','center',750);
       c.save();c.shadowColor='#c7e4ff';c.shadowBlur=10;line(c,33,69,607,69,'#daedff86',1.5);c.restore();
-      for(let i=0;i<s.lanes.length;i++){
-        const l=s.lanes[i],x=(l.x+l.s*dt+W)%W;
-        if(dashRead(l,i,s.tick,{x:s.dashX,y:s.dashY},score)){
-          const back=l.s<0?1:-1;
-          for(let j=1;j<=3;j++)line(c,x+22+back*(16+j*4),l.y+1+j*6,x+22+back*(23+j*5),l.y+1+j*6,'#ffc9bb61',1);
-          c.save();c.strokeStyle='#ffce8b';c.lineWidth=1.25;c.beginPath();c.arc(x+22,l.y+12,18,Math.PI*.15,Math.PI*.85);c.stroke();c.restore();
+      const half=dashGap(s.tick,score)/2;
+      for(const l of s.lanes){
+        const gap=clamp(l.x+l.s*dt,34+half+20,606-half-20),a=gap-half,b=gap+half;
+        // The connected shoulder-to-shoulder lines are solid; the green opening is playable.
+        for(const [left,right] of [[33,a],[b,607]]){
+          box(c,left,l.y+2,Math.max(0,right-left),19,'#751a3dcc');
+          line(c,left,l.y+1,right,l.y+1,'#f58b9aaa',1);
+          const count=Math.max(1,Math.ceil((right-left)/30));
+          for(let j=0;j<count;j++){const x=left+(right-left)*(j+.5)/count;c.save();c.beginPath();c.rect(left,l.y-6,right-left,35);c.clip();athlete(c,x,l.y+11,t,true,0);c.restore()}
         }
-        athlete(c,x+22,l.y+11,t,true,l.s>=0?.76:-.76);
+        box(c,a,l.y+1,b-a,21,'#a7ffe41c');line(c,a,l.y-2,a,l.y+25,'#b0ffe0',1.5);line(c,b,l.y-2,b,l.y+25,'#b0ffe0',1.5);
       }
       const px = Math.abs((previous?.dashY ?? s.dashY) - s.dashY) > 60 ? s.dashX : lerp(previous?.dashX, s.dashX, blend);
       const py = Math.abs((previous?.dashY ?? s.dashY) - s.dashY) > 60 ? s.dashY : lerp(previous?.dashY, s.dashY, blend);
@@ -432,6 +440,30 @@
       const yards = Math.max(0,Math.min(50,Math.round((285-py)/4.65)));
       type(c,String(yards).padStart(2,'0')+' YDS',39,316,10,'#edf8ff','left',800);
       athlete(c, px + 13, py + 12, t, false);
+    } else if(s.mode==='kick'){
+      const k=s.kick;
+      // Behind-the-kicker field view; upright geometry reflects the current distance.
+      box(c,0,34,W,286,fade(c,0,34,0,320,[[0,'#0a2039'],[.35,'#132f43'],[1,'#175b38']]));
+      box(c,0,42,W,58,'#101c2c');for(let j=0;j<64;j++){let x=j*10;box(c,x,53+(j%3)*8,7,5,j%4?'#547596':'#b3dbfc')}
+      shape(c,[[160,99],[480,99],[640,320],[0,320]],'#236b46');
+      for(let j=0;j<6;j++){const y=105+j*j*7.9,x=160-(y-99)*.72;line(c,x,y,640-x,y,'#ccebdd72',1.4)}
+      line(c,320,105,320,320,'#d8f4e140',1);
+      const upright=clamp(86-(k.distance-20)*.8,48,86);
+      line(c,320,104,320,82,'#f5cd6c',5);line(c,320-upright,82,320+upright,82,'#ffe195',4);
+      for(const x of [320-upright,320+upright])line(c,x,83,x,39,'#ffe195',4);
+      type(c,k.distance+' YARD FIELD GOAL',320,121,15,'#f5f8ff','center');
+      type(c,'WIND '+(k.wind<0?'← ':'→ ')+Math.round(Math.abs(k.wind)*45)+' MPH',320,143,11,warm,'center',800);
+      const flight=k.phase===2?clamp(k.flight,0,1):k.phase===3?1:0;
+      const bx=320+k.offset*upright*4*flight,by=247-184*flight-Math.sin(flight*Math.PI)*65;
+      if(k.phase>=2)football(c,bx,by,Math.max(4,11-flight*6),t);else football(c,320,247,11,t);
+      if(k.phase===0||k.phase===1){
+        const isAim=k.phase===0,v=isAim?(k.aim+1)/2:k.power;
+        box(c,110,268,420,17,'#071622');const target=isAim?clamp((1-k.wind*k.distance/45)/2,0,1):kickTarget(k.distance);
+        const low=isAim?target-.065:Math.max(0,target-.105);
+        box(c,110+420*Math.max(0,low),268,420*(isAim?.13:1-low),'#79cc92');
+        box(c,110+420*clamp(v,0,1)-3,265,6,23,'#fff');
+        type(c,isAim?'TAP TO LOCK AIM':'TAP TO LOCK POWER',320,307,15,'#ffffff','center');
+      }else type(c,k.phase===2?'KICK IS IN THE AIR':k.result===1?'IT’S GOOD!':k.result===2?'SHORT':'NO GOOD',320,300,23,k.result===1?'#b9ffcf':warm,'center');
     } else {
       const center = p => [p[0] * 20 + 10, p[1] * 20 + 50];
       const trailBlend = Number.isFinite(hud.trailBlend) ? hud.trailBlend : blend;
@@ -490,7 +522,7 @@
       c.save();c.shadowColor='#bbfaff';c.shadowBlur=8;ell(c,x,y,9.2,9.2,'#137cac');c.restore();
       mascot(c,x,y,20,t,s.body[1]?.[0]>s.body[0][0]);
     }
-    const style={run:['#071222','#163254',runStages[runStage].accent,runStages[runStage].board],dash:['#08151b','#174b47','#aeeed1','GOAL-LINE FEED'],snake:['#0b1826','#254651','#d1ecf3','WASATCH LAB']}[s.mode];
+    const style={run:['#071222','#163254',runStages[runStage].accent,runStages[runStage].board],dash:['#08151b','#174b47','#aeeed1','GOAL-LINE FEED'],snake:['#0b1826','#254651','#d1ecf3','WASATCH LAB'],kick:['#091a2a','#234b74','#f5ce79','SPECIAL TEAMS']}[s.mode];
     box(c,0,0,W,34,style[0]);
     shape(c,[[0,0],[153,0],[128,34],[0,34]],style[1]);
     shape(c,[[534,0],[640,0],[640,34],[512,34]],style[1]);

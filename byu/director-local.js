@@ -1,7 +1,7 @@
 /* Stadium director; local preview fallback until the wireless service is activated. */
 (function(){
 const durations={first:5,third:10,defense:8,touchdown:25,field:10,fourth:45,interception:12,sack:10,fumble:12,downs:12,blocked:12,bigplay:12,penalty:6,victory:0};
-const gameKinds={'Cosmo Run':'run','End Zone Dash':'dash','Cougar Tail Chase':'snake'};
+const gameKinds={'Cosmo Run':'run','End Zone Dash':'dash','Cougar Tail Chase':'snake','Field Goal Challenge':'kick'};
 const captureCues=new Set(['first','third','defense','touchdown','field','interception','sack','fumble','downs','blocked','bigplay','victory']);
 const remote=!!window.ByuRelay?.configured();const transport=remote?null:new BroadcastChannel('horst-byu-director-local-v2');
 const id=crypto.randomUUID(), activities=new Map();
@@ -15,7 +15,7 @@ function localDay(){const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 function stats(){try{return JSON.parse(localStorage.getItem('byu-director-records')||'[]')}catch{return []}}
 function saveScore(a){if(!a||!Number.isFinite(a.score)||!a.id)return;const rows=stats();if(rows.some(x=>x.id===a.id))return;rows.push({id:a.id,name:a.name,kind:a.kind,score:a.score,duration:a.duration,day:localDay()});localStorage.setItem('byu-director-records',JSON.stringify(scoreGames.flatMap(game=>rows.filter(r=>r.kind===game).sort((a,b)=>b.score-a.score).slice(0,3))))}
 function textNode(tag,txt){let el=document.createElement(tag);el.textContent=txt;return el}
-const scoreGames=['Cosmo Run','End Zone Dash','Cougar Tail Chase','Roar Cam','Call the Drive'];
+const scoreGames=['Cosmo Run','End Zone Dash','Cougar Tail Chase','Field Goal Challenge','Roar Cam','Call the Drive'];
 function topByGame(rows,includeDrive=false){return scoreGames.filter(g=>includeDrive||g!=='Call the Drive').map(game=>({game,rows:(rows||[]).filter(r=>(r.game||r.kind)===game&&Number.isFinite(Number(r.score))).sort((a,b)=>Number(b.score)-Number(a.score)).slice(0,3)}))}
 function renderHighScores(root,rows,includeDrive=false){const grid=document.createElement('div');grid.className='byu-high-scores';for(const group of topByGame(rows,includeDrive)){const section=document.createElement('section');section.append(textNode('h4',group.game));const list=document.createElement('ol');group.rows.forEach((row,i)=>{const li=document.createElement('li');li.append(textNode('span',(i+1)+'. '+String(row.nickname||row.name||'Cougar Fan')),textNode('b',String(row.score)));list.append(li)});if(!group.rows.length)list.append(textNode('li','No scores yet'));section.append(list);grid.append(section)}root.append(grid)}
 window.ByuHighScores={topByGame,render:renderHighScores};
