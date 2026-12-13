@@ -70,7 +70,7 @@ async function cloud(b){
   await rate('cloud-ack',180);
   const ack=Number(b.ack||0);if(!Number.isSafeInteger(ack)||ack<0)fail(400,'Invalid acknowledgement');
   if(ack){const rows=await db('byu_stadium_messages',qs({session_id:'eq.'+CLOUD_ROOM,id:'eq.'+ack,kind:'eq.command',limit:'1',select:'id'}));if(!rows[0])fail(404,'Command expired')}
-  await db('byu_stadium_messages','','POST',{session_id:CLOUD_ROOM,from_id:CLOUD_SENDER,to_role:'host',kind:'reaction-status',payload:{device:'cloud-projector',active:true,ack}});
+  await db('byu_stadium_messages','','POST',{session_id:CLOUD_ROOM,from_id:CLOUD_SENDER,to_role:'host',kind:'reaction-status',payload:{device:'cloud-projector',active:true,ack,error:ack&&typeof b.error==='string'?b.error.slice(0,160):undefined}});
   return {ok:true};
  }
  fail(400,'Invalid cloud request');
