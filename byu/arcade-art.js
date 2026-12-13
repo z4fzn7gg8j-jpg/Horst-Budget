@@ -55,6 +55,10 @@
 
   const asset = name => { const im = new Image(); im.src = '/byu/assets/' + name + '.webp'; return im; };
   const cosmo=asset('IMG_0819'), tunnel=asset('pressbox/tunnel-at-dusk'), wasatch=asset('pressbox/stadium-wasatch'), teamY=asset('IMG_0806');
+  const runPhoto = new Image(), runMask = new Image();
+  runPhoto.src = '/byu/assets/pressbox/cosmo-run-supplied.png';
+  runMask.src = '/byu/assets/pressbox/cosmo-run-mask.svg';
+  let runCutout;
   // The Wasatch plate is by Pastelitodepapa, CC BY 4.0; see pressbox/CREDITS.md.
   // That photo is proportionally cropped in the canvas and sits behind an original course overlay.
   const ready = im => im.complete && im.naturalWidth > 0;
@@ -215,6 +219,30 @@
     }
     c.restore();
   }
+  function runMascot(c, footY, t, airborne) {
+    if (!runCutout && ready(runPhoto) && ready(runMask)) {
+      runCutout = document.createElement('canvas');
+      runCutout.width = runPhoto.naturalWidth;
+      runCutout.height = runPhoto.naturalHeight;
+      const cut = runCutout.getContext('2d');
+      cut.drawImage(runPhoto, 0, 0);
+      cut.globalCompositeOperation = 'destination-in';
+      cut.drawImage(runMask, 0, 0);
+    }
+    if (!runCutout) {
+      mascot(c, 82, footY - 33, 52, t);
+      return;
+    }
+    const phase = t * .28, h = 104, w = h * runCutout.width / runCutout.height;
+    // Anchor the action illustration by its boots; motion affects the whole
+    // silhouette, not the original pixels or the runner's collision rules.
+    c.save();
+    c.translate(82, footY - (airborne > .06 ? 0 : Math.abs(Math.sin(phase)) * 3));
+    c.rotate(airborne > .06 ? .12 - airborne * .18 : .035 + Math.sin(phase) * .043);
+    c.shadowColor = '#aad7fd72'; c.shadowBlur = 5;
+    c.drawImage(runCutout, -w * .62, -h, w, h);
+    c.restore();
+  }
   function athlete(c,x,y,t,defender,heading=0){
     c.save();c.translate(x,y);
     const phase=Math.sin(t*.45+(defender?x*.11:0))*4.4;
@@ -283,12 +311,7 @@
         ell(c,px,py,.6+(i%4)*.25,.8,'#b9d9bf5e')
       }
       ell(c, 81, 286, 24 - Math.max(0, airborne * 8), 4, '#000b');
-      const stride = airborne > .06 ? 4 : Math.sin(t / 1.3) * 8;
-      line(c, 77, y + 21, 71 - stride, y + 31, '#ba9052', 5);
-      line(c, 89, y + 22, 92 + stride, y + 31, '#d8aa67', 5);
-      line(c, 70 - stride, y + 32, 77 - stride, y + 32, '#fbf6ec', 5);
-      line(c, 91 + stride, y + 32, 98 + stride, y + 32, '#fbf6ec', 5);
-      mascot(c, 82, y + 2, 52, t);
+      runMascot(c, y + 32, t, airborne);
       if (airborne > .1) {
         for (let i = 0; i < 5; i++) {
           const offset = (t * 1.3 + i * 9) % 34;

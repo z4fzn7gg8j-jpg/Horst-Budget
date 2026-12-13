@@ -148,3 +148,14 @@
   margin:.3em 0 0;padding:.25em .55em;line-height:1.2;background:#091628ed;
 }
 #scene .arcade-spectator canvas.spectator-frame {max-height:62vh;}
+
+/* The supplied Cosmo illustration stays intact; this SVG masks the paper
+   without keying out the white pants, lettering, or face details. */
+.arcade-poster[data-mode="run"]::after{
+  content:"";position:absolute;z-index:-1;top:7%;bottom:7%;right:8%;
+  aspect-ratio:335/938;pointer-events:none;
+  background:url('/byu/assets/pressbox/cosmo-run-supplied.png') center/100% 100% no-repeat;
+  -webkit-mask:url('/byu/assets/pressbox/cosmo-run-mask.svg') center/100% 100% no-repeat;
+  mask:url('/byu/assets/pressbox/cosmo-run-mask.svg') center/100% 100% no-repeat;
+}
+.arcade-poster[data-mode="run"] strong{text-shadow:0 2px 7px #000,0 0 14px #06142c}

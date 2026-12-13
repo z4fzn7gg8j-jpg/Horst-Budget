@@ -28,3 +28,6 @@ The opt-in `stadium-celebration-sound-pack.json` contains the six edits and two 
 
 ## Touchdown crowd mix
 `touchdown-crowd-mix.mp3` combines the original percussion scoring boom with the licensed football crowd recordings credited above. The crowd is a real recording, not from LaVell Edwards Stadium. No narration, synthetic speech, or copied broadcast audio. This mix retains CC BY-SA 3.0.
+
+## Cosmo Run
+The navy #00 pointing Cosmo illustration was supplied by the site owner for use in Cosmo Run. The original illustration is unchanged; a vector mask hides the paper background. BYU marks belong to their respective owners. Horst Family Stadium is an unofficial fan project and is not endorsed by BYU.
