@@ -35,14 +35,14 @@ async function run(){
   async function cue(key,config={}){
     await page.evaluate(([key,config])=>{window.beforeCue=document.querySelector('.br-stage');testTransport.postMessage({type:'command',source:'offline-smoke',action:'preview',key,config})},[key,config]);
     await page.waitForFunction(()=>{const art=document.querySelector('.br-stage');return art&&art!==beforeCue},null,{timeout:3000});
-    await page.evaluate(async()=>{const photo=document.querySelector('.br-image');try{await photo.decode()}catch{await photo.decode()}});
+    await page.evaluate(async()=>{const photo=document.querySelector('.br-image,.tm-photo');try{await photo.decode()}catch{await photo.decode()}});
   }
   const keys=await page.evaluate(()=>ByuBroadcast.keys);
   assert.equal(keys.length,14);
   const layouts=new Set();
   for(const key of keys){
     await cue(key,{sound:'none'});
-    const data=await page.locator('.br-stage').evaluate(el=>[el.dataset.look,el.querySelector('img.br-image').naturalWidth,el.querySelector('h1').getBoundingClientRect().width]);
+    const data=await page.locator('.br-stage').evaluate(el=>[el.dataset.look,el.querySelector('img.br-image,img.tm-photo').naturalWidth,el.querySelector('h1').getBoundingClientRect().width]);
     layouts.add(data[0]);assert.ok(data[1]>0&&data[2]>0,key);
     if(testRoot&&['touchdown','sack','interception','field','fourth','victory'].includes(key))await page.screenshot({path:testRoot+'/'+key+'-tv.png'});
   }

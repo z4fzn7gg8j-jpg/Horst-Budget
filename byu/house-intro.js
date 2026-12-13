@@ -10,15 +10,15 @@ const frames=[
 let active=null,images=[];
 const finishAt=12400;
 function node(tag,name,copy){const e=document.createElement(tag);e.className=name;if(copy)e.textContent=copy;return e}
+const retiredArt=Object.freeze({IMG_0829:'IMG_0821',IMG_0830:'IMG_0831'});
+function cleanPhoto(id){return Object.hasOwn(retiredArt,id)?retiredArt[id]:id}
 function playoffBadge(position){
  const badge=node('span','cfp-lockup cfp-lockup-'+position);
- const treatment=position==='cam'?'football':position==='opener'?'light':'dark';
- const original={football:['IMG_0870.jpg',1280,1435],light:['IMG_0871.jpeg',400,600],dark:['IMG_0869.jpeg',1600,900]}[treatment];
- badge.dataset.treatment=treatment;
  const mark=node('img','cfp-lockup-mark');
- mark.src='/byu/assets/pressbox/playoff/'+original[0];
+ mark.src='/byu/assets/pressbox/playoff/cfp-2026-dark.svg';
  mark.alt='College Football Playoff';
- mark.width=original[1];mark.height=original[2];
+ mark.width=109;mark.height=158;
+ mark.decoding='async';
  badge.append(mark);
  return badge;
 }
@@ -66,5 +66,5 @@ function play(){
 async function send(){
  return window.ByuCloud.dispatch({action:'cue',key:KEY,config:{sound:'none',title:'House Lights'}});
 }
-window.ByuHouseIntro={KEY,playoffBadge,play,stop,prepare,send,isPlaying:()=>!!active};
+window.ByuHouseIntro={KEY,playoffBadge,cleanPhoto,play,stop,prepare,send,isPlaying:()=>!!active};
 })();

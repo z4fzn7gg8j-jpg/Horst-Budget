@@ -46,7 +46,7 @@ const assert=require('node:assert/strict');
  const first=await tv.evaluate(()=>__yt[0].url);
  const cueBadge=tv.locator('.br-stage .cfp-lockup-cue .cfp-lockup-mark');
  await cueBadge.waitFor();
- assert.match(await cueBadge.getAttribute('src'),/IMG_0869\.jpeg$/);
+ assert.match(await cueBadge.getAttribute('src'),/cfp-2026-dark\.svg$/);
  assert.ok(await cueBadge.evaluate(i=>i.decode().then(()=>i.naturalWidth>0)));
  assert.equal(await tv.locator('.replay-lane .cfp-lockup').count(),0,'the general playoff theme cannot mislabel the archive clip');
  assert.match(first,/Icd83RPhMQk/);

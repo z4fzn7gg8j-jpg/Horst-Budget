@@ -31,70 +31,32 @@
   .house-shot.on .house-photo,.house-shot.on .house-words{animation:none}
 }
 
-/* Postseason palette: glass-blue night and warm metallic headlines. */
-#screen .mode-stage.playoff-marquee {
-  background:linear-gradient(115deg,#071b5aeb,#123d9c8f 52%,#050d3252 74%,#070d2be0),linear-gradient(0deg,#071024f2,transparent 71%);
-  align-items:flex-start;text-align:left;padding:clamp(22px,7vw,105px);
-}
-#screen .playoff-marquee .eyebrow,
-#screen .playoff-marquee .sub,
-.house-shot-2 .house-kicker {color:#f5d781;}
-#screen .playoff-marquee h1 {
-  margin:.11em 0 0;
-  max-width:min(12ch,100%);
-  text-wrap:balance;
-  line-height:.86;
-  letter-spacing:-.075em;
-  font-style:italic;
-  font-weight:950;
-  font-size:clamp(45px,10vw,177px);
-  color:#ffeab3;
-  text-shadow:0 .032em #896224,0 .06em #081333,0 12px 34px #06132e;
-}
-.playoff-masthead {
-  width:max-content;max-width:100%;color:#fff5d6;
-  font-size:clamp(9px,1.4vw,19px);letter-spacing:.26em;
-  padding:.4em 0;border-top:3px solid #efca6c;text-transform:uppercase;
-}
-#screen .playoff-marquee .mode-dots i.on {background:#f7d671}
-.house-shot-2:after {background:linear-gradient(0deg,#061536f8 0%,#081b5b30 58%,#071b535a 100%);}
-.house-shot-2 .house-kicker {border-color:#f5d781}
-.house-shot-2 .house-title {color:#ffeab3;text-shadow:0 .029em #9a702b,0 .06em #102052,0 12px 42px #020917;}
+.house-shot-2:after {background:linear-gradient(0deg,#04142ef9 0%,#07336f33 58%,#081b3555 100%);}
+.house-shot-2 .house-kicker {color:#edc05e;border-color:#edc05e}
+.house-shot-2 .house-title {color:#fff;text-shadow:0 .029em #152548,0 .06em #0a1433,0 12px 42px #020917;}
 
-/* The supplied artwork sits directly on the shot: no badge backing or caption. */
+/* One transparent CFP vector. Context changes placement, never the geometry. */
 .cfp-lockup{
  --mark-w:clamp(48px,8vw,120px);
  position:absolute;z-index:3;top:8%;right:7%;
- inline-size:var(--mark-w);aspect-ratio:570/818;overflow:hidden;pointer-events:none;
+ inline-size:var(--mark-w);aspect-ratio:109/158;pointer-events:none;
 }
 .cfp-lockup img.cfp-lockup-mark{
- position:absolute;display:block;max-width:none;width:280.702%;height:auto;
- left:-90.35%;top:-5.02%;inset-inline-end:auto;
- filter:url("/byu/assets/pressbox/playoff/logo-filters.svg#black-paper");
-}
-.cfp-lockup[data-treatment=light]{aspect-ratio:400/600}
-.cfp-lockup[data-treatment=light] .cfp-lockup-mark{
- width:100%;left:0;top:0;
- filter:url("/byu/assets/pressbox/playoff/logo-filters.svg#white-paper");
+ display:block;width:100%;height:100%;object-fit:contain;
 }
 .cfp-lockup-opener{--mark-w:clamp(47px,7.4vw,114px);top:10%;right:8%}
 @media(prefers-reduced-motion:no-preference){
  .house-shot.on .cfp-lockup-opener{animation:cfp-logo-reveal .7s .22s ease-out both}
 }
 @keyframes cfp-logo-reveal{from{opacity:0;translate:0 8%}to{opacity:1;translate:0 0}}
-#screen .playoff-marquee .cfp-lockup-marquee{top:8%;right:8%}
-#screen .playoff-marquee h1{max-width:min(12ch,calc(100% - clamp(70px,18vw,205px)))}
 .cfp-lockup-cue{--mark-w:clamp(38px,6.2cqw,88px);top:6%;right:5%;z-index:4}
 .br-alt .cfp-lockup-cue{top:10%}
 .br-alt:is([data-composition="measure"],[data-composition="reverse"],[data-composition="highlight"]) .cfp-lockup-cue{
  top:auto;bottom:11%;
 }
 .cam-bcast .cfp-lockup-cam{
- --mark-w:clamp(13px,2.5cqw,27px);aspect-ratio:726/963;
+ --mark-w:clamp(13px,2.5cqw,27px);
  position:relative;inset:auto;align-self:center;margin-inline-start:6px;z-index:1;
-}
-.cfp-lockup[data-treatment=football] .cfp-lockup-mark{
- width:176.31%;left:-38.15%;top:0;
 }
 .cam-bcast-compact .cfp-lockup-cam,.cam-bcast[data-ready=false] .cfp-lockup-cam{display:none}
 @media(max-height:525px){
@@ -106,9 +68,6 @@
  .cfp-lockup:not(.cfp-lockup-cam){--mark-w:clamp(38px,11vh,56px)}
 }
 @media(orientation:portrait){
- #screen .playoff-marquee .cfp-lockup-marquee{--mark-w:clamp(48px,14vw,86px);top:7%;right:7%}
- #screen .playoff-marquee h1{font-size:clamp(37px,10vw,65px);max-width:calc(100% - 25%)}
- #screen .playoff-marquee .playoff-masthead{max-width:calc(100% - 65px)}
  .cfp-lockup-opener{--mark-w:clamp(46px,13vw,84px);top:12%;right:9%}
  .cfp-lockup-cue{--mark-w:clamp(35px,7cqw,58px)}
 }
@@ -116,15 +75,19 @@
 /* Game night: full-bleed black/gold editorial stage; never split a word. */
 #screen .mode-stage.playoff-marquee{position:relative;box-sizing:border-box;container-type:inline-size;width:100%;max-width:100%;min-width:0;min-height:0;flex:1;justify-content:center;align-items:flex-start;gap:clamp(4px,1.1vh,14px);padding:clamp(12px,3vw,42px);border:0;box-shadow:none;clip-path:none;border-radius:0;transform:none;background:linear-gradient(90deg,#080a10f5 0%,#080a10d9 37%,#080a1050 78%),linear-gradient(0deg,#07090fdf,transparent 70%),url('/byu/assets/pressbox/stadium-wasatch.webp') center 58%/cover no-repeat;overflow:hidden;text-align:left;color:#fff}
 #screen #scene:has(.playoff-marquee){padding:0;background:#080a10;overflow:hidden}
-#screen .playoff-marquee .playoff-masthead{border-top:0;border-left:4px solid #003da5;padding:0 0 0 10px;color:#fff;font-size:clamp(9px,2.2cqw,18px);letter-spacing:.15em;max-width:70%}
-#screen .playoff-marquee .eyebrow{font-size:clamp(8px,1.5cqw,15px);letter-spacing:.1em;color:#d4b35f;max-width:70%;line-height:1.2}
+#screen .playoff-marquee .playoff-masthead{border-top:0;text-transform:uppercase;border-left:4px solid #003da5;padding:0 0 0 10px;color:#fff;font-size:clamp(9px,2.2cqw,18px);letter-spacing:.15em;max-width:70%}
+#screen .playoff-marquee .eyebrow{font-size:clamp(8px,1.5cqw,15px);letter-spacing:.1em;color:#edc05e;max-width:70%;line-height:1.2}
 #screen .playoff-marquee h1{max-width:100%;width:100%;margin:0;padding:0;font-size:clamp(18px,min(11cqw,15vh),132px);font-family:Arial,Helvetica,sans-serif;font-style:normal;font-weight:950;line-height:.93;letter-spacing:-.045em;color:#fff;text-shadow:none;text-wrap:nowrap;overflow-wrap:normal;word-break:normal;white-space:normal}
 #screen .playoff-marquee h1 span{display:block;white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
-#screen .playoff-marquee h1 span:last-child{color:#e0b95e}
-#screen .playoff-marquee .sub{font-size:clamp(9px,2.1cqw,22px);color:#e4c879;letter-spacing:.09em;margin:0;max-width:100%;line-height:1.2}
-#screen .playoff-marquee .cfp-lockup-marquee{top:9%;right:5%;--mark-w:clamp(26px,13cqw,108px);mix-blend-mode:screen}
-#screen .playoff-marquee .cfp-lockup-marquee img{filter:none}
+#screen .playoff-marquee h1 span:last-child{color:#edc05e}
+#screen .playoff-marquee .sub{font-size:clamp(9px,2.1cqw,22px);color:#fff0c6;letter-spacing:.09em;margin:0;max-width:100%;line-height:1.2}
+#screen .playoff-marquee .cfp-lockup-marquee{top:9%;right:5%;--mark-w:clamp(26px,13cqw,108px)}
 #screen .playoff-marquee .mode-info{width:auto;max-width:100%;padding:0;margin:0;background:transparent;border:0;box-shadow:none}
 #screen .playoff-marquee .mode-info:empty{display:none}
 #screen .playoff-marquee .mode-dots{margin:0}
 @media(max-height:550px){#screen .mode-stage.playoff-marquee{padding:12px;gap:4px}#screen .playoff-marquee h1{font-size:clamp(18px,min(10cqw,13vh),95px)}#screen .playoff-marquee .cfp-lockup-marquee{--mark-w:clamp(25px,10cqw,72px)}}
+
+/* Reserve real space for the projector action button. */
+#screen:has(#fullscreenTools:not([hidden])) .ribbon{padding-right:clamp(145px,14vw,180px)}
+@media(max-width:680px){#screen:has(#fullscreenTools:not([hidden])) .ribbon span:last-child{display:none}}
+:fullscreen #screen .ribbon,#screen:fullscreen .ribbon{padding-right:3%}

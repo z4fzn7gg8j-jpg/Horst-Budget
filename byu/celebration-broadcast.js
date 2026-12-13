@@ -2,13 +2,14 @@
 (() => {
   'use strict';
   const cover = '/byu/assets/';
+  const photoFile=id=>cover+(window.ByuHouseIntro?.cleanPhoto?.(id)||id)+'.webp';
   const art = {
     touchdown:    ['strike',   'OFFENSE / SCORING PLAY',   '+6',   'IMG_0837', '74% 40%', 'END ZONE'],
     first:        ['chains',   'OFFENSE / MOVE THE CHAINS','1ST',  'IMG_0834', '65% 39%', 'NEW SERIES'],
     defense:      ['wall',     'DEFENSE / MAKE NOISE',    'D',    'IMG_0831', '55% 40%', 'PROTECT THIS HOUSE'],
     third:        ['pressure', 'DEFENSE / THIRD DOWN',    '03',   'IMG_0817', '64% 40%', 'GET LOUD'],
     interception: ['pick',     'DEFENSE / TAKEAWAY',       'INT',  'IMG_0831', '56% 44%', 'POSSESSION CHANGE'],
-    sack:         ['impact',   'DEFENSE / BACKFIELD',     '−',    'IMG_0830', '67% 48%', 'POCKET COLLAPSE'],
+    sack:         ['impact',   'DEFENSE / BACKFIELD',     '−',    'IMG_0831', '67% 48%', 'POCKET COLLAPSE'],
     fumble:       ['scramble', 'DEFENSE / LOOSE BALL',    'REC',  'IMG_0835', '50% 59%', 'RECOVERED'],
     downs:        ['lockdown', 'DEFENSE / FOURTH DOWN',   'STOP', 'IMG_0835', '62% 52%', 'POSSESSION CHANGE'],
     blocked:      ['block',    'SPECIAL TEAMS / BLOCK',   'X',    'IMG_0832', '65% 54%', 'KICK DENIED'],
@@ -81,8 +82,8 @@
     frame.dataset.motion = options.animation === 'none' ? 'static' : 'live';
     frame.setAttribute('aria-label', name + ' celebration look');
     const image = node('img', 'br-image br-alt-image');
-    if(!explicit)image.addEventListener('error',()=>{image.src=cover+fallback+'.webp'},{once:true});
-    image.src=cover+(explicit?options.graphic:chosen)+'.webp';
+    if(!explicit)image.addEventListener('error',()=>{image.src=photoFile(fallback)},{once:true});
+    image.src=photoFile(explicit?options.graphic:chosen);
     image.alt='';
     image.style.objectPosition=explicit?'center':focus;
     const diagram = node('div', 'br-alt-diagram');
@@ -125,7 +126,21 @@
   };
   const cosmoOutline = '285,80 299,68 314,64 334,62 350,65 361,81 356,105 343,117 357,149 379,187 403,218 430,236 461,247 472,225 471,209 483,188 489,168 505,158 522,149 539,125 568,109 600,103 626,97 644,100 652,113 651,134 640,151 646,178 639,204 655,226 678,236 709,248 727,265 732,295 752,318 773,341 790,369 797,399 792,426 783,441 780,477 765,506 493,506 477,471 467,423 459,382 444,349 414,325 388,296 365,266 346,231 332,198 317,161 310,134 295,117 284,101';
   const playerLooks={bear:['47','BEAR BACHMEIER'],lj:['4','LJ MARTIN'],legend:['1','LEGEND GLASKER'],satuala:['11','FALETAU SATUALA'],prassas:['','TOMMY PRASSAS']};
-  function render(root, {event, title, subtitle, graphic, animation, lettering, look, player}) {
+  function render(root, {event, title, subtitle, graphic, animation, lettering, look, player, archived}){
+    if(!root)return false;
+    const family=archived?.family||(archived?.group==='six'?'picksix':event);
+    const named=archived?.player&&window.ByuPlayerCelebrations?.render(archived.wire, {animation,lettering});
+    if(named){
+      named.classList.add('br-stage');
+      named.dataset.player=archived.player;
+      if(!named.querySelector('.cfp-lockup-cue'))addPlayoffBadge(named,event);
+      root.replaceChildren(named);return true;
+    }
+    const team=(look!=='alternate'||family!==event)&&window.ByuTeamCelebrations?.render(family,{title,subtitle,graphic,animation,lettering,look});
+    if(team){
+      addPlayoffBadge(team,event);
+      root.replaceChildren(team);return true;
+    }
     const preset = art[event] || (/^custom[a-z0-9]{12}$/.test(event) ? art.custom : null);
     if (!root || !preset) return false;
     if (look === 'alternate' && alternates[event]) return renderAlternate(root,{event,title,subtitle,graphic,animation,lettering},preset);
@@ -137,8 +152,8 @@
     card.dataset.motion = animation === 'none' ? 'static' : 'live';
     const archive = !explicit && photoArchive[event];
     const image = node('img', 'br-image');
-    if (archive) image.addEventListener('error', () => { image.src = cover + stockPhoto + '.webp'; }, {once: true});
-    image.src = cover + (explicit ? graphic : archive ? 'pressbox/' + archive : stockPhoto) + '.webp';
+    if (archive) image.addEventListener('error', () => { image.src = photoFile(stockPhoto); }, {once: true});
+    image.src = photoFile(explicit ? graphic : archive ? 'pressbox/' + archive : stockPhoto);
     image.alt = '';
     image.style.objectPosition = explicit ? 'center' : anchor;
     const hero = !explicit && (!player||player==='bear') && ['touchdown','victory'].includes(event) && node('div', 'br-hero');

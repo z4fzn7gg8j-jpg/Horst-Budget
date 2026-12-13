@@ -30,9 +30,9 @@ async function main(){
    // Intentionally omit config.look to prove the receiver decodes the alias.
    await h.evaluate(([spec,alternate,graphic])=>ByuCloud.dispatch({action:'preview',key:alternate?spec.wire:spec.key,config:{graphic,sound:'none',animation:'none',lettering:'none'}}),[spec,alternate,graphic]);
    await j.waitForFunction(()=>{const el=document.querySelector('.br-stage');return el&&el!==lastLook},null,{timeout:3500});
-   await j.locator('.br-image').evaluate(async img=>{try{await img.decode()}catch{await img.decode()}});
+   await j.locator('.br-image,.tm-photo').evaluate(async img=>{try{await img.decode()}catch{await img.decode()}});
    const data=await j.locator('.br-stage').evaluate(el=>{
-    const title=el.querySelector('h1'),shot=el.querySelector('.br-image');
+    const title=el.querySelector('h1'),shot=el.querySelector('.br-image,.tm-photo');
     return {look:el.dataset.look,layout:el.dataset.composition,photo:shot.getAttribute('src'),width:shot.naturalWidth,size:getComputedStyle(title).fontSize,hero:el.querySelector('.br-hero image')?.getAttribute('href')||null};
    });
    assert.ok(data.width>0,spec.key+' missing image');
@@ -47,7 +47,7 @@ async function main(){
   assert.equal(layouts.size,14);
   const td=specs.find(x=>x.key==='touchdown');
   const original=await cue(td,false);
-  assert.match(original.hero,/IMG_0837\.webp$/,'the original running Bear scene stays intact');
+  assert.equal(original.look,'score','team touchdown has its own look; running Bear is reserved for his player cue');
   if(shots)await j.screenshot({path:path.join(shots,'original-touchdown.jpg'),type:'jpeg',quality:87});
   for(const {width,height} of [{width:390,height:844},{width:1024,height:768}]){
    await j.setViewportSize({width,height});

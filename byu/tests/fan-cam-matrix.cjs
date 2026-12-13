@@ -158,7 +158,7 @@ async function measure(page,expected,{viewport,kind,count,orientation}){
   const logo=page.locator('.cam-bcast:not(.cam-bcast-compact) .cfp-lockup-cam .cfp-lockup-mark');
   await logo.waitFor();
   assert.ok(await logo.evaluate(i=>i.decode().then(()=>i.naturalWidth>0)));
-  assert.match(await logo.getAttribute('src'),/IMG_0870\.jpg$/);
+  assert.match(await logo.getAttribute('src'),/cfp-2026-dark\.svg$/);
   const box=await logo.locator('..').boundingBox(), aperture=await page.locator('.cam-bcast-aperture').boundingBox();
   assert.ok(box.y>=aperture.y+aperture.height-1,'the playoff badge stays off the camera aperture');
   assert.deepEqual(errors,[]);

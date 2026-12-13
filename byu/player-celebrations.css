@@ -1,0 +1,287 @@
+/* Full-screen individual packages. Each player has an independent composition. */
+.pc-stage{
+ --pc-bg:#040b1b;--pc-blue:#1245a5;--pc-gold:#ffcf73;--pc-ink:#eff5ff;--pc-geometry:#70a4f6;
+ --copy-x:7%;--copy-y:21%;--copy-w:58%;--num-x:auto;--num-y:-5%;--num-r:3%;--num-size:76cqh;
+ position:absolute;inset:0;overflow:hidden;isolation:isolate;container-type:size;
+ color:var(--pc-ink);text-align:left;background:var(--pc-bg);
+ font:700 clamp(12px,2.14cqh,22px)/1.1 system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+}
+.pc-stage::before,.pc-stage::after{content:"";position:absolute;pointer-events:none;inset:0}
+.pc-stage::before{z-index:0;background:var(--scene,radial-gradient(ellipse at 82% 30%,var(--pc-blue),transparent 67%));}
+.pc-stage::after{z-index:1;opacity:.2;background:repeating-linear-gradient(0deg,transparent 0 3px,#0006 3px 4px)}
+.pc-stage .pc-field{position:absolute;inset:0;width:100%;height:100%;z-index:2;fill:none;stroke:var(--pc-geometry);stroke-linecap:square;stroke-linejoin:round;}
+.pc-field path{vector-effect:non-scaling-stroke}
+.pc-line{stroke-width:3;opacity:.85}
+.pc-soft{stroke-width:1.5;opacity:.29}
+.pc-fine{stroke-width:2;stroke-dasharray:7 7;opacity:.72}
+.pc-stage .pc-number{position:absolute;z-index:2;left:var(--num-x);right:var(--num-r);top:var(--num-y);line-height:.85;
+ font-weight:930;font-size:clamp(78px,min(var(--num-size),57cqw),630px);letter-spacing:-.12em;padding-inline-end:.13em;
+ color:var(--num-fill,#10285988);-webkit-text-stroke:1px var(--num-outline,#87acff7f);white-space:nowrap;}
+.pc-stage .pc-copy{position:absolute;z-index:4;left:var(--copy-x);top:var(--copy-y);width:var(--copy-w);min-width:0;container-type:inline-size;text-shadow:0 2px 12px #02102d,0 6px 28px #020718;}
+.pc-stage .pc-copy :is(h2,p),.pc-stage .pc-footer{margin:0}
+.pc-stage .pc-deck{color:var(--pc-gold);font-size:clamp(9px,min(2.15cqh,5cqw),18px);font-weight:850;letter-spacing:.25em}
+.pc-stage .pc-deck::before{content:"";display:inline-block;width:clamp(13px,3cqw,43px);height:2px;background:currentColor;margin:0 .62em .25em 0;}
+.pc-stage .pc-title{
+ width:fit-content;max-width:100%;margin:.17em 0 .22em!important;
+ font-size:clamp(24px,min(13cqw,14.4cqh),158px);line-height:.83;
+ font-weight:950;font-style:var(--pc-italic,italic);letter-spacing:-.065em;overflow-wrap:normal;word-break:normal;
+ text-wrap:balance;text-transform:uppercase;
+}
+.pc-stage .pc-name{font-size:clamp(14px,min(6.5cqw,5.3cqh),43px);font-weight:850;letter-spacing:-.026em;color:var(--pc-ink);overflow-wrap:normal;text-wrap:balance}
+.pc-meta{display:inline-block;vertical-align:.15em;margin-inline-start:.48em;font-size:.52em;font-weight:900;color:var(--pc-gold);white-space:nowrap;letter-spacing:.035em}
+.pc-stage .pc-tag{margin-top:.72em!important;color:var(--pc-gold);font-size:clamp(9px,min(4cqw,3cqh),19px);font-weight:760;letter-spacing:.16em}
+.pc-stage .pc-footer{position:absolute;bottom:5%;left:7%;z-index:3;color:var(--pc-ink);font-size:clamp(9px,min(1.85cqw,2.85cqh),18px);letter-spacing:.19em;font-weight:760}
+.pc-stage .pc-footer::before{content:"";display:block;width:4em;height:1px;margin:0 0 .55em;background:var(--pc-gold)}
+.pc-stage .pc-credit{position:absolute;right:4%;bottom:4.5%;z-index:6;font-size:clamp(8px,1.6cqh,13px);letter-spacing:normal}
+.pc-stage .pc-player-image{position:absolute;z-index:3;inset:var(--photo-inset,0 0 0 52%);margin:0;overflow:hidden;
+ -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 28%);mask-image:linear-gradient(90deg,transparent 0,#000 28%);}
+.pc-player-image img{width:100%;height:100%;object-fit:cover;object-position:var(--photo-position,55% 45%);}
+.pc-stage .cfp-lockup{z-index:5;}
+/* Touchdown: a broadcast replay, vertical power drive, goal line, then three types of receiver travel. */
+.pc-stage[data-layout=rush-keeper]{--copy-x:6%;--copy-y:21%;--copy-w:60%;--num-y:5%;--num-r:34%;--num-size:48cqh;--scene:linear-gradient(125deg,#050c24,#134798 54%,#103173);--pc-geometry:#ffdf9a;--photo-position:52% 45%}
+.pc-stage[data-layout=rush-power]{--copy-x:8%;--copy-y:26%;--copy-w:46%;--num-y:7%;--num-r:6%;--num-fill:#2061b6a0;--num-outline:#b2e4fc;--scene:linear-gradient(96deg,#081329 38%,#104389 62%,#2075d3);--pc-geometry:#c2eaff}
+.pc-stage[data-layout=rush-goal]{--copy-x:9%;--copy-y:16%;--copy-w:83%;--num-y:31%;--num-r:8%;--num-size:52cqh;--pc-italic:normal;--scene:linear-gradient(180deg,#08346d,#04142f 58%,#034687 59%,#08295f);--pc-geometry:#ffd480}
+.pc-stage[data-layout=deep-ball]{--copy-x:44%;--copy-y:28%;--copy-w:51%;--num-x:9%;--num-r:auto;--num-y:15%;--num-size:66cqh;--scene:linear-gradient(135deg,#02275d,#10153e 49%,#030a19);--pc-geometry:#aed5ff}
+.pc-stage[data-layout=catch-point]{--copy-x:8%;--copy-y:19%;--copy-w:55%;--num-x:62%;--num-r:auto;--num-y:23%;--num-size:59cqh;--num-fill:#476ba78f;--scene:radial-gradient(ellipse at 69% 44%,#46639d,#0a1b3d 67%);--pc-geometry:#d9cefd;--pc-gold:#ffe2a0}
+.pc-stage[data-layout=seam]{--copy-x:18%;--copy-y:24%;--copy-w:70%;--num-r:3%;--num-y:-7%;--num-size:68cqh;--pc-italic:normal;--scene:linear-gradient(112deg,#051c2e,#043b53 45%,#183f70 70%,#080e24);--pc-geometry:#7dcae6;--pc-gold:#ffdc89}
+.pc-stage[data-layout=seam] .pc-name{border-inline-start:2px solid var(--pc-gold);padding-left:.38em}
+/* Turnover: routes and lockups tell different stories from the return-for-six sequences. */
+.pc-stage[data-layout=six-boundary]{--copy-x:53%;--copy-y:31%;--copy-w:41%;--num-x:4%;--num-r:auto;--num-y:5%;--num-size:76cqh;--num-fill:#26243ac2;--num-outline:#edaa62;--scene:linear-gradient(150deg,#220d20,#39223f 52%,#10112e);--pc-geometry:#ffb676;--pc-gold:#ffd18e}
+.pc-stage[data-layout=six-counter]{--copy-x:9%;--copy-y:27%;--copy-w:58%;--num-r:4%;--num-y:21%;--num-size:62cqh;--num-fill:#3a552b99;--num-outline:#f8e69c;--scene:linear-gradient(150deg,#061f25,#0b3d35 58%,#526f31);--pc-geometry:#edeaa0;--pc-gold:#fff2a0}
+.pc-stage[data-layout=sideline-theft]{--copy-x:41%;--copy-y:32%;--copy-w:55%;--num-x:14%;--num-r:auto;--num-y:14%;--num-size:55cqh;--pc-italic:normal;--scene:linear-gradient(90deg,#052348,#071833 41%,#020e2c);--pc-geometry:#81dfb8;--pc-gold:#b6f6c7}
+.pc-stage[data-layout=coverage-read]{--copy-x:7%;--copy-y:17%;--copy-w:88%;--num-r:8%;--num-y:28%;--num-size:52cqh;--pc-italic:normal;--scene:radial-gradient(ellipse at 68% 24%,#0e5667,#03172f 72%);--pc-geometry:#76e5e6;--pc-gold:#b7f5f0}
+.pc-stage[data-layout=coverage-read] .pc-tag{background:#176e7380;width:fit-content;padding:.42em .7em}
+.pc-stage[data-layout=middle-closed]{--copy-x:13%;--copy-y:27%;--copy-w:74%;--num-r:9%;--num-y:32%;--num-size:39cqh;--pc-italic:normal;--scene:radial-gradient(ellipse at 48% 42%,#1c3c4e,#05111f 65%);--pc-geometry:#96c2c8;--pc-gold:#d7f7f5}
+.pc-stage[data-layout=middle-closed] .pc-copy{text-align:center}
+.pc-stage[data-layout=middle-closed] .pc-title{margin-inline:auto!important}
+/* Each pressure look uses a different point of attack. */
+.pc-stage[data-layout=edge-rush]{--copy-x:8%;--copy-y:19%;--copy-w:56%;--num-r:4%;--num-y:27%;--num-size:57cqh;--scene:linear-gradient(140deg,#0a1427,#182a52 50%,#1e426e);--pc-geometry:#f5a26a;--pc-gold:#ffba84}
+.pc-stage[data-layout=collapse]{--copy-x:12%;--copy-y:24%;--copy-w:76%;--num-r:7%;--num-y:2%;--num-size:64cqh;--pc-italic:normal;--scene:radial-gradient(ellipse at 50% 50%,#542c39,#130f22 63%);--pc-geometry:#f08a87;--pc-gold:#ffad9d}
+.pc-stage[data-layout=collapse] .pc-copy{text-align:center}
+.pc-stage[data-layout=collapse] .pc-title{margin-inline:auto!important}
+.pc-stage[data-layout=mike-blitz]{--copy-x:44%;--copy-y:18%;--copy-w:51%;--num-x:6%;--num-r:auto;--num-y:22%;--num-size:56cqh;--pc-italic:normal;--scene:linear-gradient(90deg,#192235,#30383e 53%,#101421 56%);--pc-geometry:#f6c47a;--pc-gold:#ffd590}
+.pc-stage[data-layout=return-lanes]{--copy-x:9%;--copy-y:18%;--copy-w:58%;--num-r:3%;--num-y:19%;--num-size:68cqh;--num-fill:#113a59aa;--num-outline:#77e7ea;--scene:linear-gradient(118deg,#051f36,#085a70 58%,#123a59);--pc-geometry:#62d9df;--pc-gold:#92fff0}
+.pc-stage[data-layout=uprights]{--copy-x:8%;--copy-y:23%;--copy-w:55%;--num-r:12%;--num-y:48%;--num-size:37cqh;--pc-italic:normal;--num-fill:#4c392dbb;--num-outline:#ffe19a;--scene:radial-gradient(ellipse at 72% 20%,#4a3e33,#101a2f 55%,#050a1b);--pc-geometry:#f4bf69;--pc-gold:#ffe0a2}
+.pc-stage[data-layout=uprights] .pc-title{letter-spacing:-.04em}
+.pc-stage[data-layout=uprights] .pc-footer{left:8%;bottom:6%;color:var(--pc-gold)}
+@keyframes pc-copy-in{from{opacity:0;translate:0 6%}to{opacity:1;translate:0 0}}
+@keyframes pc-field-in{from{opacity:0;transform:scale(1.07)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:no-preference){
+ .pc-stage[data-motion=on] .pc-copy{animation:pc-copy-in .52s cubic-bezier(.19,.65,.31,1) both}
+ .pc-stage[data-motion=on] .pc-field{animation:pc-field-in .83s ease-out both}
+}
+@container (max-width:650px){
+ .pc-stage .pc-title{font-size:clamp(22px,min(13cqw,15cqh),88px)}
+ .pc-stage .pc-name{font-size:clamp(12px,min(6.5cqw,7cqh),34px)}
+ .pc-stage .pc-number{letter-spacing:-.09em;}
+}
+@media (orientation:portrait){
+ .pc-stage{--photo-inset:0 0 37% 0!important}
+ .pc-stage .pc-copy{left:7%;top:44%;width:86%;text-align:left}
+ .pc-stage .pc-title{margin-inline:0!important;font-size:clamp(26px,12cqw,75px)}
+ .pc-stage .pc-number{top:10%;left:8%;right:auto;font-size:min(45cqw,35cqh)}
+ .pc-stage .pc-player-image{-webkit-mask-image:linear-gradient(#000 54%,transparent 96%);mask-image:linear-gradient(#000 54%,transparent 96%)}
+ .pc-stage .pc-footer{bottom:4%}
+}
+
+/* Portrait still follows each scene's art direction rather than stacking
+   every name and number at the same coordinates. */
+@media (orientation:portrait){
+ .pc-stage:is([data-layout=deep-ball],[data-layout=six-boundary],[data-layout=sideline-theft],[data-layout=mike-blitz]) .pc-copy{
+   top:48%;text-align:right;
+ }
+ .pc-stage:is([data-layout=deep-ball],[data-layout=six-boundary],[data-layout=sideline-theft],[data-layout=mike-blitz]) .pc-title{
+   margin-left:auto!important;
+ }
+ .pc-stage:is([data-layout=rush-power],[data-layout=catch-point],[data-layout=seam],[data-layout=edge-rush],[data-layout=return-lanes]) .pc-number{
+   left:auto;right:7%;top:13%;
+ }
+ .pc-stage:is([data-layout=collapse],[data-layout=middle-closed]) .pc-number{top:4%;left:50%;translate:-50% 0}
+ .pc-stage:is([data-layout=collapse],[data-layout=middle-closed]) .pc-copy{text-align:center;top:37%;}
+ .pc-stage:is([data-layout=collapse],[data-layout=middle-closed]) .pc-title{margin-inline:auto!important;}
+ .pc-stage:is([data-layout=rush-goal],[data-layout=coverage-read],[data-layout=six-counter]) .pc-copy{top:35%}
+ .pc-stage:is([data-layout=rush-goal],[data-layout=coverage-read],[data-layout=six-counter]) .pc-number{
+   top:auto;bottom:11%;left:auto;right:7%;
+ }
+ .pc-stage[data-layout=uprights] .pc-copy{top:50%;text-align:center}
+ .pc-stage[data-layout=uprights] .pc-title{margin-inline:auto!important}
+ .pc-stage[data-layout=uprights] .pc-number{top:12%;left:50%;translate:-50% 0}
+}
+
+/* The supplied game photos are the focal point, with a different crop and
+   staging per play. Original pixels aren't mirrored or altered. */
+.pc-stage[data-photo=true][data-layout=catch-point]{
+ --copy-x:7%;--copy-y:49%;--copy-w:53%;--pc-gold:#ffd370;
+ --num-x:10%;--num-y:-3%;--num-fill:#2457af67;
+}
+.pc-stage[data-photo=true][data-layout=catch-point] .pc-player-image{
+ inset:8% 0 auto auto;width:min(72%,148cqh);aspect-ratio:630 / 331;
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 17%,#000 93%,transparent),linear-gradient(0deg,transparent,#000 28%,#000 88%,transparent);
+ mask-image:linear-gradient(90deg,transparent,#000 17%,#000 93%,transparent),linear-gradient(0deg,transparent,#000 28%,#000 88%,transparent);
+ -webkit-mask-composite:source-in;mask-composite:intersect;
+}
+.pc-stage[data-photo=true][data-layout=catch-point] .pc-player-image img{object-fit:contain}
+.pc-stage[data-photo=true][data-layout=seam]{
+ --copy-x:7%;--copy-y:32%;--copy-w:46%;--photo-inset:0 0 0 37%;--photo-position:48% 60%;
+ --num-y:-6%;--num-r:57%;--num-size:56cqh;
+}
+.pc-stage[data-photo=true][data-layout=seam] .pc-player-image{
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 31%);
+ mask-image:linear-gradient(90deg,transparent,#000 31%);
+}
+.pc-stage[data-photo=true][data-layout=coverage-read]{
+ --copy-x:7%;--copy-y:24%;--copy-w:63%;--photo-inset:0 0 0 49%;--photo-position:52% 48%;
+ --num-y:47%;--num-r:58%;--num-size:36cqh;--num-fill:#166d9480;
+}
+.pc-stage[data-photo=true][data-layout=coverage-read] .pc-player-image{
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 35%);mask-image:linear-gradient(90deg,transparent,#000 35%);
+}
+.pc-stage[data-photo=true][data-layout=six-counter]{
+ --copy-x:56%;--copy-y:39%;--copy-w:39%;--photo-inset:0 47% 0 0;--photo-position:52% 43%;
+ --num-r:5%;--num-y:5%;--num-size:44cqh;
+}
+.pc-stage[data-photo=true][data-layout=six-counter] .pc-player-image{
+ -webkit-mask-image:linear-gradient(270deg,transparent,#000 38%);mask-image:linear-gradient(270deg,transparent,#000 38%);
+}
+@media (orientation:portrait){
+ .pc-stage[data-photo=true]:is([data-layout=seam],[data-layout=coverage-read],[data-layout=six-counter]) .pc-player-image{
+  inset:0 0 37% !important;-webkit-mask-image:linear-gradient(#000 54%,transparent 98%);mask-image:linear-gradient(#000 54%,transparent 98%);
+ }
+ .pc-stage[data-photo=true][data-layout=seam] .pc-player-image img{object-position:47% 52%}
+ .pc-stage[data-photo=true][data-layout=catch-point] .pc-player-image{inset:7% 0 auto 0;width:100%}
+ .pc-stage[data-photo=true][data-layout=catch-point] .pc-copy{top:39%}
+ .pc-stage[data-photo=true][data-layout=seam] .pc-copy{top:51%}
+ .pc-stage[data-photo=true][data-layout=coverage-read] .pc-copy{top:55%}
+ .pc-stage[data-photo=true][data-layout=six-counter] .pc-copy{top:61%;text-align:right}
+ .pc-stage[data-photo=true][data-layout=six-counter] .pc-title{margin-left:auto!important}
+}
+.pc-stage[data-photo=true][data-layout=catch-point] .cfp-lockup-cue{top:auto;bottom:8%;right:6%}
+.pc-stage[data-photo=true][data-layout=six-counter]{--num-r:15%;--num-size:33cqh}
+@media (orientation:portrait){
+ .pc-stage[data-photo=true][data-layout=catch-point] .cfp-lockup-cue{bottom:8%;right:7%}
+}
+@media (orientation:portrait){
+ .pc-stage[data-photo=true][data-layout=six-counter] .pc-number{
+  bottom:7%;right:9%;font-size:min(37cqw,22cqh);opacity:.55;
+ }
+}
+
+/* Each new supplied action shot has its own crop and copy placement. */
+.pc-stage[data-photo=true][data-layout=rush-power]{
+ --photo-inset:0 0 0 38%;--photo-position:53% 42%;--copy-x:7%;--copy-y:28%;--copy-w:46%;
+ --num-r:57%;--num-y:3%;--num-size:37cqh;
+}
+.pc-stage[data-photo=true][data-layout=rush-goal]{
+ --photo-inset:0 0 0 31%;--photo-position:69% 30%;--copy-x:8%;--copy-y:48%;--copy-w:52%;
+ --num-r:68%;--num-y:3%;--num-size:39cqh;
+}
+.pc-stage[data-photo=true][data-layout=six-boundary]{
+ --photo-inset:0 39% 0 0;--photo-position:49% 30%;--copy-x:61%;--copy-y:40%;--copy-w:35%;
+ --num-x:auto;--num-r:13%;--num-y:10%;--num-size:31cqh;
+}
+.pc-stage[data-photo=true][data-layout=sideline-theft]{
+ --photo-inset:0 0 0 42%;--photo-position:50% 24%;--copy-x:7%;--copy-y:28%;--copy-w:56%;
+ --num-x:8%;--num-y:53%;--num-size:31cqh;
+}
+.pc-stage[data-photo=true][data-layout=edge-rush]{
+ --photo-inset:0 0 0 31%;--photo-position:70% 10%;--copy-x:7%;--copy-y:30%;--copy-w:49%;
+ --num-y:4%;--num-r:58%;--num-size:31cqh;
+}
+.pc-stage[data-photo=true][data-layout=collapse]{
+ --photo-inset:0 50% 0 0;--photo-position:46% 0%;--copy-x:49%;--copy-y:30%;--copy-w:48%;
+ --num-r:7%;--num-y:54%;--num-size:35cqh;
+}
+.pc-stage[data-photo=true][data-layout=mike-blitz]{
+ --photo-inset:0 41% 0 0;--photo-position:9% 20%;--copy-x:54%;--copy-y:28%;--copy-w:41%;
+ --num-x:auto;--num-r:7%;--num-y:52%;--num-size:30cqh;
+}
+.pc-stage[data-photo=true][data-layout=middle-closed]{
+ --photo-inset:0 0 0 43%;--photo-position:15% 19%;--copy-x:7%;--copy-y:29%;--copy-w:54%;
+ --num-r:62%;--num-y:50%;--num-size:31cqh;
+}
+.pc-stage[data-photo=true][data-layout=return-lanes]{
+ --photo-inset:0 0 0 34%;--photo-position:66% 36%;--copy-x:8%;--copy-y:32%;--copy-w:50%;
+ --num-r:66%;--num-y:2%;--num-size:38cqh;
+}
+.pc-stage[data-photo=true][data-layout=uprights]{
+ --photo-inset:0 0 0 33%;--photo-position:75% 41%;--copy-x:8%;--copy-y:32%;--copy-w:48%;
+ --num-r:4%;--num-y:60%;--num-size:27cqh;
+}
+.pc-stage[data-photo=true]:is([data-layout=six-boundary],[data-layout=collapse],[data-layout=mike-blitz]) .pc-player-image{
+ -webkit-mask-image:linear-gradient(270deg,transparent,#000 34%);mask-image:linear-gradient(270deg,transparent,#000 34%);
+}
+.pc-stage[data-photo=true]:is([data-layout=collapse],[data-layout=middle-closed]) .pc-copy{text-align:left}
+.pc-stage[data-photo=true]:is([data-layout=collapse],[data-layout=middle-closed]) .pc-title{margin-inline:0!important}
+@media (orientation:portrait){
+ .pc-stage[data-photo=true]:is([data-layout=rush-power],[data-layout=rush-goal],[data-layout=six-boundary],[data-layout=sideline-theft],[data-layout=edge-rush],[data-layout=collapse],[data-layout=mike-blitz],[data-layout=middle-closed],[data-layout=return-lanes],[data-layout=uprights]) .pc-player-image{
+  inset:0 0 36%!important;-webkit-mask-image:linear-gradient(#000 51%,transparent 99%);mask-image:linear-gradient(#000 51%,transparent 99%);
+ }
+ .pc-stage[data-photo=true]:is([data-layout=rush-power],[data-layout=rush-goal],[data-layout=six-boundary],[data-layout=sideline-theft],[data-layout=edge-rush],[data-layout=collapse],[data-layout=mike-blitz],[data-layout=middle-closed],[data-layout=return-lanes],[data-layout=uprights]) .pc-copy{
+  top:55%;left:7%;width:86%;text-align:left;
+ }
+ .pc-stage[data-photo=true]:is([data-layout=six-boundary],[data-layout=sideline-theft],[data-layout=mike-blitz],[data-layout=uprights]) .pc-copy{text-align:right}
+ .pc-stage[data-photo=true]:is([data-layout=six-boundary],[data-layout=sideline-theft],[data-layout=mike-blitz],[data-layout=uprights]) .pc-title{margin-left:auto!important;margin-right:0!important}
+ .pc-stage[data-photo=true]:is([data-layout=rush-power],[data-layout=rush-goal],[data-layout=six-boundary],[data-layout=sideline-theft],[data-layout=edge-rush],[data-layout=collapse],[data-layout=mike-blitz],[data-layout=middle-closed],[data-layout=return-lanes],[data-layout=uprights]) .pc-number{
+  left:auto;right:8%;top:auto;bottom:6%;font-size:min(31cqw,21cqh);opacity:.42;translate:none;
+ }
+ .pc-stage[data-photo=true][data-layout=collapse] .pc-player-image img{object-position:45% 0%}
+ .pc-stage[data-photo=true][data-layout=edge-rush] .pc-player-image img{object-position:67% 0%}
+}
+.pc-stage[data-photo=true][data-layout=rush-goal] .cfp-lockup-cue{
+ top:auto;right:5%;bottom:9%;filter:drop-shadow(0 2px 3px #06142d);
+}
+@media(orientation:portrait){
+ .pc-stage[data-photo=true][data-layout=sideline-theft] .pc-player-image{
+  inset:7% 0 37% 15%!important;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%),linear-gradient(#000 49%,transparent 99%);
+  mask-image:linear-gradient(90deg,transparent,#000 22%),linear-gradient(#000 49%,transparent 99%);
+  -webkit-mask-composite:source-in;mask-composite:intersect;
+ }
+ .pc-stage[data-photo=true][data-layout=sideline-theft] .pc-copy{text-align:left;top:49%}
+ .pc-stage[data-photo=true][data-layout=sideline-theft] .pc-title{margin-inline:0!important}
+ .pc-stage[data-photo=true][data-layout=sideline-theft] .cfp-lockup-cue{top:6%;left:7%;right:auto}
+}
+
+/* Occasional layered portrait over a real stadium photograph. */
+.pc-stage .pc-stadium-photo{
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;
+ opacity:.35;filter:saturate(.69) brightness(.75);pointer-events:none;
+}
+.pc-stage .pc-layer-credit{
+ position:absolute;bottom:4.2%;right:4.5%;z-index:5;color:#d3ddeb;
+ font-size:clamp(7px,1.6cqh,12px);font-weight:500;
+}
+.pc-stage[data-layered=true] .pc-player-image{inset:auto!important;-webkit-mask-image:none;mask-image:none;overflow:visible}
+.pc-stage[data-layered=true] .pc-player-image img{display:block;width:100%;height:auto;}
+.pc-stage[data-layered=true][data-layout=collapse] .pc-player-image{
+ left:4%!important;bottom:0!important;width:min(58%,82cqh);filter:drop-shadow(9px 4px 21px #040815b0);
+}
+.pc-stage[data-layered=true][data-layout=collapse] .pc-stadium-photo{object-position:53% 60%}
+.pc-stage[data-layered=true][data-layout=rush-goal] .pc-player-image{
+ right:-4%!important;bottom:0!important;width:max(94%,178cqh);filter:drop-shadow(-7px 5px 20px #041029b8);
+}
+.pc-stage[data-layered=true][data-layout=rush-goal] .pc-field{opacity:.48}
+.pc-stage[data-layered=true][data-layout=rush-goal] .pc-stadium-photo{object-position:50% 63%;opacity:.48}
+@media (orientation:portrait){
+ .pc-stage[data-layered=true][data-layout=collapse] .pc-player-image{left:17%!important;bottom:39%!important;width:min(70%,50cqh)}
+ .pc-stage[data-layered=true][data-layout=rush-goal] .pc-player-image{right:-8%!important;top:0!important;bottom:auto!important;width:132%}
+ .pc-stage[data-layered=true] .pc-layer-credit{bottom:1.7%;font-size:clamp(7px,2cqw,10px)}
+}
+
+/* Glasker's full running stride is the hero, not a cropped helmet. */
+.pc-stage[data-photo=true][data-layout=deep-ball]{
+ --photo-inset:0 37% 0 0;--photo-position:48% 53%;
+ --copy-x:55%;--copy-y:31%;--copy-w:41%;--num-x:auto;--num-r:8%;--num-y:8%;--num-size:37cqh;
+}
+.pc-stage[data-photo=true][data-layout=deep-ball] .pc-player-image{
+ -webkit-mask-image:linear-gradient(270deg,transparent,#000 29%);
+ mask-image:linear-gradient(270deg,transparent,#000 29%);
+}
+@media (orientation:portrait){
+ .pc-stage[data-photo=true][data-layout=deep-ball] .pc-player-image{
+  inset:0 0 32%!important;-webkit-mask-image:linear-gradient(#000 57%,transparent 97%);
+  mask-image:linear-gradient(#000 57%,transparent 97%);
+ }
+ .pc-stage[data-photo=true][data-layout=deep-ball] .pc-copy{top:57%}
+ .pc-stage[data-photo=true][data-layout=deep-ball] .pc-number{top:auto;left:8%;bottom:9%;font-size:min(32cqw,22cqh);opacity:.55}
+}

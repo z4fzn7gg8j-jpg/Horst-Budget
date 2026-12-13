@@ -17,14 +17,21 @@ const sources=[
  {wire:'customrplwin1clipx',group:'win',cue:'victory',id:'UjQ1sCA7B0k',label:'BYU celebrates the Pop-Tarts Bowl win',photo:'game-day-crowd',photoCredit:'Aehlert95 · CC BY-SA 4.0',publisher:'Big 12 Conference',start:0,end:20},
  {wire:'customrplp601clipx',group:'six',cue:'interception',id:'zSHZ9NIE1hU',label:'Satuala to the house',photo:'kstate-defense',photoCredit:'Ken Lund · CC BY-SA 2.0',publisher:'Big 12 Conference',start:0,end:16,rate:.75}
 ];
-const playerCues=[
+const legacyPlayers=[
  {...radio[0],wire:'customhero01clipxx',player:'bear',button:'Bear Touchdown',title:'BEAR TOUCHDOWN!',subtitle:'BEAR BACHMEIER / QUARTERBACK',number:'47'},
  {...radio[1],wire:'customhero02clipxx',player:'lj',button:'LJ Touchdown',title:'LJ TOUCHDOWN!',subtitle:'LJ MARTIN / RUNNING BACK',number:'4',artwork:true},
  {...radio[2],wire:'customhero03clipxx',player:'legend',button:'Legend Glasker Touchdown',title:'GLASKER TOUCHDOWN!',subtitle:'LEGEND GLASKER',number:'1'},
  {wire:'customhero04clipxx',player:'satuala',group:'six',cue:'interception',button:'Satuala Pick-Six',title:'SATUALA PICK-SIX!',subtitle:'FALETAU SATUALA / SAFETY',number:'11',start:0,end:0},
  {...radio[3],wire:'customhero05clipxx',player:'prassas',group:'six',button:'Prassas Pick-Six',title:'PRASSAS PICK-SIX!',subtitle:'TOMMY PRASSAS / SAFETY',start:7,end:13,verified:false}
 ];
-const byKey=new Map([...sources,...radio,...playerCues].map(clip=>[clip.wire,Object.freeze(clip)]));
+const returnCue={wire:'customreturn01cuex',group:'return',cue:'bigplay',family:'return',start:0,end:0};
+const cuesByCategory={'rush':['td','touchdown'],'receive':['td','touchdown'],'interception':['takeaway','interception'],'pick-six':['six','interception'],'sack':['sack','sack'],'return':['return','bigplay'],'field-goal':['field','field']};
+const playerCues=window.ByuPlayerCelebrations?Object.entries(ByuPlayerCelebrations.players).map(([wire,p])=>{
+ const legacy=legacyPlayers.find(c=>c.wire===wire);
+ const [group,cue]=cuesByCategory[p.category];
+ return {...legacy,wire,player:p.id,group,cue,button:p.label,title:p.title,subtitle:p.tag,number:p.number,start:legacy?.start??0,end:legacy?.end??0};
+}):legacyPlayers;
+const byKey=new Map([...sources,...radio,...playerCues,returnCue].map(clip=>[clip.wire,Object.freeze(clip)]));
 for(const c of playerCues)byKey.set(c.wire.slice(0,-1),byKey.get(c.wire));
 const lastClip=new Map();
 function fromWire(key){return byKey.get(key)||null}
@@ -38,7 +45,7 @@ function choose(group,random=Math.random){
  return clip;
 }
 function defaultCommand(key,current){
- const group={touchdown:'td',interception:'pick',victory:'win'}[key];
+ const group={touchdown:'td',victory:'win'}[key];
  if(!group||current.videoKey||current.youtubeId||current.graphic==='uploaded'||(/^custom[a-z0-9]{12}$/.test(current.sound||'')))return null;
  // Victory Edition is deliberately photo-led; explicitly assigned video still plays.
  if(key==='victory'&&current.look==='alternate')return null;
@@ -50,11 +57,15 @@ function defaultCommand(key,current){
 }
 function pickSix(){
  const clip=choose('six'),current=window.ByuCueSettings.get('interception');
- const seconds=Math.ceil((clip.end-clip.start)/(clip.rate||1))+1;
+ const seconds=Math.max(18,Math.ceil((clip.end-clip.start)/(clip.rate||1))+1);
  return {action:'cue',key:clip.wire,value:current.look==='alternate',config:{
    ...current,duration:seconds,videoMode:'av',videoKey:'',
    title:'PICK SIX!',subtitle:'DEFENSE TO THE HOUSE'
  }};
+}
+function returnSpark(){
+ const base=window.ByuCueSettings.get('bigplay');
+ return {action:'cue',key:returnCue.wire,value:false,config:{...base,look:'primary',duration:18,graphic:'rotate',videoKey:'',youtubeId:null,sound:'none',title:'RETURN SPARK',subtitle:'FIND THE LANE'}};
 }
 function playerCommand(player){
  const clip=playerCues.find(c=>c.player===player);
@@ -135,5 +146,5 @@ function playRadio(clip,stage){
  }).catch(()=>{if(liveRadio===r)stopRadio()});
  return result;
 }
-window.ByuArchiveReplays={fromWire,defaultCommand,pickSix,playerCommand,playerCues,callWindow,playRadio,stopRadio,clearRadioArt:()=>{if(liveRadio?.finished)stopRadio()}};
+window.ByuArchiveReplays={fromWire,defaultCommand,pickSix,returnSpark,playerCommand,playerCues,callWindow,playRadio,stopRadio,clearRadioArt:()=>{if(liveRadio?.finished)stopRadio()}};
 })();
