@@ -69,14 +69,14 @@ function showFacebookCoach(coach,parent){
  closeCoach();
  const source='https://www.facebook.com/reel/'+coach.id+'/';
  const src=new URL('https://www.facebook.com/plugins/video.php');
- src.search=new URLSearchParams({href:source,height:'476',width:'267',show_text:'false',t:'0'});
+ src.search=new URLSearchParams({href:source,height:'476',width:'267',show_text:'false',autoplay:'true',t:'0'});
  const wrap=document.createElement('section');wrap.className='cue-split-media coach-reel';
  wrap.setAttribute('aria-label','Kalani Sitake’s original locker-room reel');
  const iframe=document.createElement('iframe'); iframe.src=src.href;
  iframe.title='Kalani Sitake locker-room speech';iframe.width='267';iframe.height='476';
  iframe.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
  iframe.allowFullscreen=true;iframe.referrerPolicy='strict-origin-when-cross-origin';
- const note=document.createElement('p');note.textContent='Press Play in the reel for sound. ';
+ const note=document.createElement('p');note.textContent='Original coach reel · ';
  const original=document.createElement('a');original.href=source;original.textContent='Original on Facebook';
  original.target='_blank';original.rel='noopener noreferrer';
  note.append(original);wrap.append(iframe,note);parent.append(wrap);coachFrame=wrap;
@@ -90,7 +90,7 @@ function launch(kind,sound,refs=[],coachRoll){
  const cue={timers:[],players:[]};current=cue;
  const voice=clipID(sound);
  const layers=setup.beds.map(([path,at,normal,soft])=>{
-  const audio=new Audio('/byu/assets/pressbox/'+path+'.mp3');
+  const audio=window.ByuSoundboard.createAudio('/byu/assets/pressbox/'+path+'.mp3');
   audio.preload='auto';audio.volume=normal;cue.players.push(audio);
   cue.timers.push(setTimeout(()=>{if(current===cue)audio.play().catch(()=>{})},at*1000));
   return {audio,normal,soft};
@@ -100,7 +100,7 @@ function launch(kind,sound,refs=[],coachRoll){
    let spokenURL=null;voiceReady.then(url=>{spokenURL=url});
    cue.timers.push(setTimeout(()=>{
      if(current!==cue||!spokenURL)return; // No line after the intended beat.
-     const player=new Audio(spokenURL);player.volume=.9;cue.players.push(player);
+     const player=window.ByuSoundboard.createAudio(spokenURL);player.volume=.9;cue.players.push(player);
      const restore=()=>layers.forEach(({audio,normal})=>audio.volume=normal);
      player.addEventListener('ended',restore,{once:true});player.addEventListener('error',restore,{once:true});
      // Quick duck only once voice playback actually begins.

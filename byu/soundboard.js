@@ -2,6 +2,16 @@
 (function(){
 'use strict';
 const key='byu-soundboard-v1',idOK=k=>typeof k==='string'&&/^custom[a-z0-9]{12}$/.test(k),legacy=['touchdown','first','defense','third','interception','penalty','sack','fourth'];let buttons=[],catalog=[],editing=false,player=null,alongside=false,projectorPlayer=null,projectorVideo=null,localURLs=new Map(),playGeneration=0,recovery=null,notice=null,unlockTask=null;const el=id=>document.getElementById(id);
+/* Persistent audio session. One real gesture activates Web Audio for subsequent remote cues. */
+let gameContext=null,contextUnlock=null,aux=null;const decoded=new Map();
+function context(){if(!gameContext){const C=window.AudioContext||window.webkitAudioContext;if(C)gameContext=new C()}return gameContext}
+function unlockEngine(){try{const c=context();if(!c)return Promise.resolve(false);if(c.state==='running')return Promise.resolve(true);if(contextUnlock)return contextUnlock;const resume=c.resume();const pulse=c.createBufferSource();pulse.buffer=c.createBuffer(1,1,c.sampleRate);pulse.connect(c.destination);pulse.start();contextUnlock=Promise.resolve(resume).then(()=>c.state==='running',()=>false).finally(()=>{contextUnlock=null});return contextUnlock}catch{return Promise.resolve(false)}}
+function loadBuffer(url,c){let task=decoded.get(url);if(!task){task=fetch(url).then(r=>{if(!r.ok)throw Error('Audio file unavailable');return r.arrayBuffer()}).then(b=>c.decodeAudioData(b)).catch(e=>{decoded.delete(url);throw e});decoded.set(url,task);if(decoded.size>24)decoded.delete(decoded.keys().next().value)}return task}
+function createAudio(url){let native=null,source=null,gain=null,volume=1,serial=0,paused=true,ended=false;const events=new EventTarget();const api={get paused(){return paused},get ended(){return ended},get volume(){return volume},set volume(v){volume=Math.max(0,Math.min(1,v));if(gain)gain.gain.value=volume;if(native)native.volume=volume},addEventListener(...a){events.addEventListener(...a)},pause(){serial++;paused=true;if(source){try{source.stop()}catch{}source=null}if(native){native.pause();native=null}if(gain){try{gain.disconnect()}catch{}gain=null}},async play(){api.pause();const generation=serial;ended=false;const c=gameContext;const finish=()=>{if(generation!==serial)return;paused=true;ended=true;if(gain){try{gain.disconnect()}catch{}gain=null}events.dispatchEvent(new Event('ended'))};try{if(c&&c.state==='running'){const buffer=await loadBuffer(url,c);if(generation!==serial)throw Error('Superseded audio');if(c.state!=='running')throw Error('Audio session suspended');source=c.createBufferSource();gain=c.createGain();source.buffer=buffer;gain.gain.value=volume;source.connect(gain);gain.connect(c.destination);source.onended=finish;source.start();paused=false;return}native=new Audio(url);native.volume=volume;native.onended=finish;await native.play();if(generation!==serial)throw Error('Superseded audio');paused=false}catch(e){if(generation===serial){paused=true;events.dispatchEvent(new Event('error'))}throw e}}};return api}
+function clearAux(){aux?.pause();aux=null}
+async function playAudio(url,volume,generation){clearAux();const voice=createAudio(url);aux=voice;voice.volume=volume;try{await voice.play();if(generation!==playGeneration||aux!==voice){voice.pause();throw Error('Superseded by a newer command')}return {audible:true}}catch(e){if(aux===voice)clearAux();throw e}}
+function prewarm(){const c=context();if(!c)return;for(const name of ['touchdown-stadium-bed','pick-six-bed','drive-cheer-bed','defense-cheer-bed','third-down-bed','big-play-bed','sack-stadium-bed','field-stadium-bed','victory-stadium-bed','scoring-boom','field-crowd-bed','pads-hit','sack-crowd-bed'])loadBuffer('/byu/assets/pressbox/'+name+'.mp3',c).catch(()=>{})}
+
 function load(){try{const v=JSON.parse(localStorage.getItem(key)||'null');if(Array.isArray(v))return v.filter(x=>typeof x.label==='string'&&typeof x.id==='string').slice(0,40)}catch{}return []}
 function save(){localStorage.setItem(key,JSON.stringify(buttons))}
 function node(tag,label){const n=document.createElement(tag);if(label!=null)n.textContent=label;return n}
@@ -19,31 +29,14 @@ function clearRecovery(target){
  if(!recovery||target&&recovery.media!==target)return;
  recovery=null;if(notice)notice.hidden=true;
 }
-function showRecovery(media,text){
- recovery={media,text};
- if(!notice)return;
- notice.querySelector('span').textContent=text;
- notice.hidden=false;
-}
-async function retrySound(){
- if(!recovery)return;
- const attempt=recovery,media=attempt.media,wasMuted=media.muted;
- media.muted=false;
- try{await media.play();if(recovery===attempt)clearRecovery(media)}
- catch{if(recovery===attempt){media.muted=wasMuted;notice.querySelector('span').textContent='Sound is still blocked. Check this browser’s media permissions, or keep watching silently.'}}
-}
-function blockedError(media,{showing=false}={}){
- const text=showing?'Video is playing muted. Enable its sound here.':'Browser blocked sound. Enable it here to play the assigned track.';
- showRecovery(media,text);
- return Object.assign(Error('Browser blocked sound — choose Enable sound on the Jumbotron'),{mediaEngaged:true});
-}
+function blockedError(){return Error('Projector audio session unavailable; check Start Game Day during setup')}
 function resetVideo(){if(!projectorVideo)return;clearRecovery(projectorVideo);projectorVideo.pause();projectorVideo.hidden=true;projectorVideo.currentTime=0;if(player===projectorVideo)player=null}
 function stop(){
- playGeneration++;window.ByuYouTube?.stop();window.ByuArchiveReplays?.stopRadio();clearRecovery();
+ playGeneration++;clearAux();window.ByuYouTube?.stop();window.ByuArchiveReplays?.stopRadio();clearRecovery();
  if(alongside&&projectorPlayer){projectorPlayer.pause();projectorPlayer.hidden=true;alongside=false}
  if(player){player.pause();if(player===projectorPlayer||player===projectorVideo){player.hidden=true;player.currentTime=0}else player.remove();player=null}
 }
-function hasContinuingAudio(){const playing=p=>!!p&&!p.paused&&!p.ended&&!p.muted&&!p.loop;return (player===projectorPlayer&&playing(projectorPlayer))||(player===projectorVideo&&playing(projectorVideo))||(alongside&&playing(projectorPlayer))}
+function hasContinuingAudio(){const playing=p=>!!p&&!p.paused&&!p.ended&&!p.muted&&!p.loop;return (!!aux&&!aux.paused&&!aux.ended)||(player===projectorPlayer&&playing(projectorPlayer))||(player===projectorVideo&&playing(projectorVideo))||(alongside&&playing(projectorPlayer))}
 function endVisual(){
  playGeneration++;window.ByuYouTube?.stop();window.ByuArchiveReplays?.clearRadioArt();
  if(player!==projectorVideo||!projectorVideo)return;
@@ -61,15 +54,12 @@ function setupProjector(){
   p.onended=()=>{clearRecovery(p);if(p===projectorPlayer&&alongside)alongside=false;if(player===p){p.hidden=true;p.currentTime=0;player=null}};
   (p===projectorVideo?screen.querySelector('.jumbotron-content')||screen:screen).append(p);
  }
- notice=node('div');notice.className='playback-recovery';notice.hidden=true;
- const status=node('span');status.setAttribute('role','status');
- notice.append(status,button('Enable sound',retrySound),button('Keep silent',()=>clearRecovery()));
- screen.append(notice);
+
 }
 function silentWav(){const a=new Uint8Array(1644),v=new DataView(a.buffer);for(const [off,str] of [[0,'RIFF'],[8,'WAVE'],[12,'fmt '],[36,'data']])for(let i=0;i<str.length;i++)a[off+i]=str.charCodeAt(i);v.setUint32(4,a.length-8,true);v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);v.setUint32(40,1600,true);return URL.createObjectURL(new Blob([a],{type:'audio/wav'}))}
 async function unlock(){
  setupProjector();if(!projectorPlayer||!projectorVideo)return;
- if(recovery)return retrySound();
+ const engine=unlockEngine();
  if(unlockTask)return unlockTask;
  const current=playGeneration;
  const url=silentWav();
@@ -80,7 +70,7 @@ async function unlock(){
   const expected=p.src;
   return p.play().then(()=>{if(playGeneration===current&&p.src===expected&&p!==player&&!(p===projectorPlayer&&alongside))p.pause()});
  }
- unlockTask=Promise.allSettled([prime(projectorPlayer,url),prime(projectorVideo,'/byu/unlock.mp4')]).finally(()=>{URL.revokeObjectURL(url);unlockTask=null});
+ unlockTask=Promise.allSettled([engine,prime(projectorPlayer,url),prime(projectorVideo,'/byu/unlock.mp4')]).then(r=>{prewarm();return {audioReady:(r[0].status==='fulfilled'&&r[0].value===true)||r[1].status==='fulfilled',videoReady:r[2].status==='fulfilled'}}).finally(()=>{URL.revokeObjectURL(url);unlockTask=null});
  return unlockTask;
 }
 async function playAlongside(key,fallback,{quietIfBlocked=false,fallbackVolume=.62}={}){
@@ -94,13 +84,13 @@ async function playAlongside(key,fallback,{quietIfBlocked=false,fallbackVolume=.
  const url=assigned||fallback;
  if(generation!==playGeneration)throw Error('Superseded by a newer command');
  if(!url)throw Error('Assigned audio unavailable');
- alongside=true;projectorPlayer.src=url;projectorPlayer.loop=false;projectorPlayer.muted=false;projectorPlayer.volume=assigned ? .85 : fallbackVolume;
+ if(gameContext?.state==='running'){alongside=false;return playAudio(url,assigned ? .85 : fallbackVolume,generation)}
+ clearAux();alongside=true;projectorPlayer.src=url;projectorPlayer.loop=false;projectorPlayer.muted=false;projectorPlayer.volume=assigned ? .85 : fallbackVolume;
  try{await projectorPlayer.play()}
  catch(e){
   if(generation!==playGeneration)throw Error('Superseded by a newer command');
   if(e.name==='NotAllowedError'){
-   if(quietIfBlocked){alongside=false;return {audible:false};}
-   throw blockedError(projectorPlayer);
+   alongside=false;throw blockedError();
   }
   alongside=false;throw Error('Media playback failed: '+e.message);
  }
@@ -118,6 +108,7 @@ async function receive(m){
  const url=await window.ByuMedia.soundboardURL(video?cfg.videoKey:m.key,video);
  if(generation!==playGeneration)throw Error('Superseded by a newer command');
  if(!url)throw Error('Selected media is not yet saved on this Jumbotron');
+ if(!video&&!cfg.loop&&gameContext?.state==='running')return playAudio(url,.85,generation);
  const p=video?projectorVideo:projectorPlayer;
  player=p;if(p.src!==url)p.src=url;else p.currentTime=0;
  p.volume=.85;p.loop=!!cfg.loop;p.muted=video&&cfg.videoMode==='muted';if(video)p.controls=false;
@@ -132,7 +123,7 @@ async function receive(m){
     try{await p.play();showing=true}catch{}
     if(generation!==playGeneration)throw Error('Superseded by a newer command');
    }
-   if(showing){p.controls=cfg.showRecovery!==false;return {audible:false};}
+   if(showing){p.controls=false;throw Object.assign(Error('Video is playing without sound; browser blocked playback'),{mediaEngaged:true});}
    if(video){if(keepAudio)resetVideo();else stop();return {audible:false};}
    throw blockedError(p,{showing});
   }
@@ -141,5 +132,5 @@ async function receive(m){
  }
 }
 window.addEventListener('pagehide',()=>{stop();for(const u of localURLs.values())URL.revokeObjectURL(u);localURLs.clear()});
-window.ByuSoundboard={setup,setupProjector,unlock,receive,stop,stopAll,commandFor,playAlongside,endVisual,hasContinuingAudio};
+window.ByuSoundboard={setup,setupProjector,unlock,receive,stop,stopAll,commandFor,playAlongside,endVisual,hasContinuingAudio,createAudio,prewarm};
 })();

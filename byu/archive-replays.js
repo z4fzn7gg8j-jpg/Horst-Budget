@@ -17,13 +17,14 @@ const sources=[
  {wire:'customrplp601clipx',group:'six',cue:'interception',id:'zSHZ9NIE1hU',label:'Satuala to the house',photo:'kstate-defense',photoCredit:'Ken Lund · CC BY-SA 2.0',publisher:'Big 12 Conference',start:0,end:16,rate:.75}
 ];
 const playerCues=[
- {...radio[0],wire:'customhero01clipx',player:'bear',button:'Bear Touchdown',title:'BEAR TOUCHDOWN!',subtitle:'BEAR BACHMEIER / QUARTERBACK',number:'47'},
- {...radio[1],wire:'customhero02clipx',player:'lj',button:'LJ Touchdown',title:'LJ TOUCHDOWN!',subtitle:'LJ MARTIN / RUNNING BACK',number:'4',artwork:true},
- {...radio[2],wire:'customhero03clipx',player:'legend',button:'Legend Glasker Touchdown',title:'GLASKER TOUCHDOWN!',subtitle:'LEGEND GLASKER / WIDE RECEIVER',number:'1'},
- {wire:'customhero04clipx',player:'satuala',group:'six',cue:'interception',button:'Satuala Pick-Six',title:'SATUALA PICK-SIX!',subtitle:'FALETAU SATUALA / SAFETY',number:'11',start:0,end:0},
- {...radio[3],wire:'customhero05clipx',player:'prassas',group:'six',button:'Prassas Pick-Six',title:'PRASSAS PICK-SIX!',subtitle:'TOMMY PRASSAS / SAFETY',start:1,end:13}
+ {...radio[0],wire:'customhero01clipxx',player:'bear',button:'Bear Touchdown',title:'BEAR TOUCHDOWN!',subtitle:'BEAR BACHMEIER / QUARTERBACK',number:'47'},
+ {...radio[1],wire:'customhero02clipxx',player:'lj',button:'LJ Touchdown',title:'LJ TOUCHDOWN!',subtitle:'LJ MARTIN / RUNNING BACK',number:'4',artwork:true},
+ {...radio[2],wire:'customhero03clipxx',player:'legend',button:'Legend Glasker Touchdown',title:'GLASKER TOUCHDOWN!',subtitle:'LEGEND GLASKER',number:'1'},
+ {wire:'customhero04clipxx',player:'satuala',group:'six',cue:'interception',button:'Satuala Pick-Six',title:'SATUALA PICK-SIX!',subtitle:'FALETAU SATUALA / SAFETY',number:'11',start:0,end:0},
+ {...radio[3],wire:'customhero05clipxx',player:'prassas',group:'six',button:'Prassas Pick-Six',title:'PRASSAS PICK-SIX!',subtitle:'TOMMY PRASSAS / SAFETY',start:1,end:13}
 ];
 const byKey=new Map([...sources,...radio,...playerCues].map(clip=>[clip.wire,Object.freeze(clip)]));
+for(const c of playerCues)byKey.set(c.wire.slice(0,-1),byKey.get(c.wire));
 const lastClip=new Map();
 function fromWire(key){return byKey.get(key)||null}
 function choose(group,random=Math.random){
@@ -65,7 +66,7 @@ let liveRadio=null,radioApi=null;
 function stopRadio(){
  const r=liveRadio;liveRadio=null;
  if(!r)return;
- clearTimeout(r.deadline);clearTimeout(r.end);
+ clearTimeout(r.deadline);clearTimeout(r.end);r.settle?.(false);
  try{r.player?.pause()}catch{}
  r.frame.remove();
 }
@@ -89,7 +90,7 @@ function loadRadioAPI(){
 }
 function playRadio(clip,stage){
  stopRadio();
- if(!clip?.audioTrack||!stage)return;
+ if(!clip?.audioTrack||!stage)return Promise.resolve(false);
  const frame=document.createElement('iframe');
  frame.className='touchdown-radio-player'+(clip.artwork?' touchdown-radio-artwork':'');frame.allow='autoplay; encrypted-media';
  frame.title=clip.label+' · BYU Sports Network radio';
@@ -99,7 +100,7 @@ function playRadio(clip,stage){
   show_playcount:'false',show_user:'true',buying:'false',sharing:'false',download:'false'});
  frame.src='https://w.soundcloud.com/player/?'+params;
  stage.append(frame);
- const r={frame,player:null,deadline:null,end:null};liveRadio=r;
+ let settle;const result=new Promise(resolve=>{settle=resolve});const r={frame,player:null,deadline:null,end:null,settle};liveRadio=r;
  r.deadline=setTimeout(()=>{if(liveRadio===r)stopRadio()},5000);
  loadRadioAPI().then(()=>{
   if(liveRadio!==r)return;
@@ -112,7 +113,7 @@ function playRadio(clip,stage){
   player.bind(event.PLAY,()=>{
    if(liveRadio!==r)return;
    if(r.finished){r.player?.pause();return}
-   clearTimeout(r.deadline);
+   r.settle(true);clearTimeout(r.deadline);
    if(r.end==null)r.end=setTimeout(()=>finishRadio(r,clip.artwork),(clip.end-clip.start)*1000+200);
   });
   player.bind(event.PLAY_PROGRESS,({currentPosition})=>{
@@ -120,6 +121,7 @@ function playRadio(clip,stage){
   });
   player.bind(event.FINISH,()=>finishRadio(r,clip.artwork));
  }).catch(()=>{if(liveRadio===r)stopRadio()});
+ return result;
 }
 window.ByuArchiveReplays={fromWire,defaultCommand,pickSix,playerCommand,playerCues,playRadio,stopRadio,clearRadioArt:()=>{if(liveRadio?.finished)stopRadio()}};
 })();

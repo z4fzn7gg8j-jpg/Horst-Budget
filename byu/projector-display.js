@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const root = document.documentElement;
-  let lock, pending, active = true, fullscreenPending = false;
+  let lock, pending, active = true, fullscreenPending = false, started=false;
   const isVisible = () => active && document.visibilityState === 'visible';
   async function keepAwake() {
     if (lock || pending || !navigator.wakeLock || !isVisible()) return;
@@ -30,7 +30,7 @@
     const fullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
     function sync() {
       tools.hidden = fullscreen();
-      button.textContent = presenting() ? 'Exit presentation' : 'Fullscreen';
+      button.textContent = presenting() ? 'Exit presentation' : started ? 'Fullscreen' : 'Start Game Day';
       button.setAttribute('aria-pressed', String(presenting() || fullscreen()));
     }
     function exitPresentation() {
@@ -41,7 +41,7 @@
       if (presenting()) return exitPresentation();
       if (fullscreenPending) return;
       // Do both while handling the click; iOS may deny playback after an await.
-      window.ByuSoundboard?.unlock()?.catch(() => {});
+      window.ByuSoundboard?.unlock()?.then(result=>{started=!!result?.audioReady;sync()}).catch(()=>{});
       window.ByuYClap?.unlock()?.catch(() => {});
       keepAwake();
       fullscreenPending = true;

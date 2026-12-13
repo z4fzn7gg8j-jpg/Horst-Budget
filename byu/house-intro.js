@@ -55,7 +55,7 @@ function play(){
      shot.setAttribute('aria-hidden',String(i!==index));
    });
    if(index===1&&!window.ByuDirector?.muted()){
-     const sfx=new Audio('/byu/assets/pressbox/victory-stadium-bed.mp3');
+     const sfx=window.ByuSoundboard.createAudio('/byu/assets/pressbox/victory-stadium-bed.mp3');
      sfx.volume=.63;show.sfx=sfx;sfx.play().catch(()=>{});
    }
  };
