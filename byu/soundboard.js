@@ -39,13 +39,13 @@ function blockedError(media,{showing=false}={}){
 }
 function resetVideo(){if(!projectorVideo)return;clearRecovery(projectorVideo);projectorVideo.pause();projectorVideo.hidden=true;projectorVideo.currentTime=0;if(player===projectorVideo)player=null}
 function stop(){
- playGeneration++;window.ByuYouTube?.stop();clearRecovery();
+ playGeneration++;window.ByuYouTube?.stop();window.ByuArchiveReplays?.stopRadio();clearRecovery();
  if(alongside&&projectorPlayer){projectorPlayer.pause();projectorPlayer.hidden=true;alongside=false}
  if(player){player.pause();if(player===projectorPlayer||player===projectorVideo){player.hidden=true;player.currentTime=0}else player.remove();player=null}
 }
 function hasContinuingAudio(){const playing=p=>!!p&&!p.paused&&!p.ended&&!p.muted&&!p.loop;return (player===projectorPlayer&&playing(projectorPlayer))||(player===projectorVideo&&playing(projectorVideo))||(alongside&&playing(projectorPlayer))}
 function endVisual(){
- playGeneration++;window.ByuYouTube?.stop();
+ playGeneration++;window.ByuYouTube?.stop();window.ByuArchiveReplays?.clearRadioArt();
  if(player!==projectorVideo||!projectorVideo)return;
  const v=projectorVideo;
  if(!v.paused&&!v.ended&&!v.muted&&!v.loop){v.className='soundboard-audio';v.hidden=false;return}
@@ -83,7 +83,7 @@ async function unlock(){
  unlockTask=Promise.allSettled([prime(projectorPlayer,url),prime(projectorVideo,'/byu/unlock.mp4')]).finally(()=>{URL.revokeObjectURL(url);unlockTask=null});
  return unlockTask;
 }
-async function playAlongside(key,fallback){
+async function playAlongside(key,fallback,{quietIfBlocked=false,fallbackVolume=.62}={}){
  setupProjector();
  const generation=playGeneration;
  let assigned=null;
@@ -94,16 +94,19 @@ async function playAlongside(key,fallback){
  const url=assigned||fallback;
  if(generation!==playGeneration)throw Error('Superseded by a newer command');
  if(!url)throw Error('Assigned audio unavailable');
- alongside=true;projectorPlayer.src=url;projectorPlayer.loop=false;projectorPlayer.muted=false;projectorPlayer.volume=assigned ? .85 : .62;
+ alongside=true;projectorPlayer.src=url;projectorPlayer.loop=false;projectorPlayer.muted=false;projectorPlayer.volume=assigned ? .85 : fallbackVolume;
  try{await projectorPlayer.play()}
  catch(e){
   if(generation!==playGeneration)throw Error('Superseded by a newer command');
-  if(e.name==='NotAllowedError')throw blockedError(projectorPlayer);
+  if(e.name==='NotAllowedError'){
+   if(quietIfBlocked){alongside=false;return {audible:false};}
+   throw blockedError(projectorPlayer);
+  }
   alongside=false;throw Error('Media playback failed: '+e.message);
  }
 }
 async function receive(m){
- const cfg=m.config||{},video=!!cfg.videoKey,keepAudio=video&&cfg.videoMode==='muted'&&cfg.preserveAudio===true;
+ const cfg=m.config||{},video=!!cfg.videoKey,keepAudio=video&&cfg.preserveAudio===true;
  if(keepAudio){
   if(player===projectorPlayer){alongside=true;player=null}
   else if(player===projectorVideo)resetVideo();
@@ -117,9 +120,9 @@ async function receive(m){
  if(!url)throw Error('Selected media is not yet saved on this Jumbotron');
  const p=video?projectorVideo:projectorPlayer;
  player=p;if(p.src!==url)p.src=url;else p.currentTime=0;
- p.volume=.85;p.loop=!!cfg.loop;p.muted=video&&cfg.videoMode==='muted';
+ p.volume=.85;p.loop=!!cfg.loop;p.muted=video&&cfg.videoMode==='muted';if(video)p.controls=false;
  p.className=video&&cfg.videoMode!=='audio'?'soundboard-video'+(cfg.split?' cue-split-media':''):'soundboard-audio';p.hidden=false;
- try{await p.play()}
+ try{await p.play();return {audible:!p.muted};}
  catch(e){
   if(generation!==playGeneration)throw Error('Superseded by a newer command');
   if(e.name==='NotAllowedError'&&!p.muted){
@@ -129,6 +132,8 @@ async function receive(m){
     try{await p.play();showing=true}catch{}
     if(generation!==playGeneration)throw Error('Superseded by a newer command');
    }
+   if(showing){p.controls=cfg.showRecovery!==false;return {audible:false};}
+   if(video){if(keepAudio)resetVideo();else stop();return {audible:false};}
    throw blockedError(p,{showing});
   }
   if(keepAudio)resetVideo();else stop();

@@ -11,17 +11,46 @@
     return cadence[n % cadence.length] + Math.floor(random() * (cadence[n % cadence.length] < 23 ? 2 : 13));
   };
   const dashZone = (t, score) => Math.min(3, 1 + Math.floor(t / 470) + Math.floor(score / 20));
-  function defender(lane, i, t, player, score) {
-    const stage = dashZone(t, score);
-    const home = 84 + i * 38, amplitude = stage === 1 ? 0 : stage === 2 ? 10 : 16;
-    const base = 1.95 + i * .3 + Math.min(3.4, t / 570);
-    const patrol = (i % 2 ? -1 : 1) * base;
-    const separation = player.x + 13 - (lane.x + 22);
-    const engaged = stage > 1 && (stage === 3 || i % 2 === 0) && Math.abs(player.y - lane.y) < 43 && Math.abs(separation) < 136;
-    const target = engaged ? Math.sign(separation) * (stage === 3 ? 8.7 : 6.9) : patrol;
-    const motion = lane.s + clamp(target - lane.s, -.58, .58);
-    return { x:(lane.x + motion + 640) % 640, y:home + Math.sin(t / (78 - i * 5) + i * 1.7) * amplitude, s:motion };
+  const fronts=[
+    {name:'WIDE ZONE',call:'Build speed before they close',home:[75,119,159,202,238],band:33,reach:111,pace:0},
+    {name:'EDGE CONTAIN',call:'Cut inside the rushing edge',home:[78,110,149,210,245],band:46,reach:145,pace:7.3},
+    {name:'MIDDLE CLAMP',call:'Pull pressure wide, then cut',home:[86,129,157,181,233],band:45,reach:126,pace:7.8},
+    {name:'RED ZONE PRESSURE',call:'Save your burst for open grass',home:[77,104,135,181,227],band:50,reach:152,pace:8.7}
+  ];
+  function dashFront(t,score){
+    const stage=dashZone(t,score);
+    return stage===1?fronts[0]:stage===2?fronts[score%2===0?1:2]:fronts[3];
   }
+  function dashRead(lane,i,t,player,score){
+    const front=dashFront(t,score);
+    const assigned=front===fronts[3]||front===fronts[1]&&(i===0||i>2)||front===fronts[2]&&(i===1||i===2||i===3);
+    return !!assigned&&Math.abs(player.y-lane.y)<front.band&&Math.abs(player.x+13-(lane.x+22))<front.reach;
+  }
+  function defender(lane, i, t, player, score) {
+    const front=dashFront(t,score), home=front.home[i];
+    const amplitude=front===fronts[0]?0:front===fronts[3]?12:8;
+    const desiredY=home+Math.sin(t/(70-i*5)+i*1.7)*amplitude;
+    const base=1.95+i*.3+Math.min(3.3,t/570);
+    const patrol=((front===fronts[2]?i+1:i)%2?-1:1)*base;
+    const separation=player.x+13-(lane.x+22);
+    const target=dashRead(lane,i,t,player,score)?Math.sign(separation)*front.pace:patrol;
+    const motion=lane.s+clamp(target-lane.s,-.58,.58);
+    return {x:(lane.x+motion+640)%640,y:lane.y+clamp(desiredY-lane.y,-.65,.65),s:motion};
+  }
+  const gateRows=[7,3,10,5];
+  function tailGate(t){
+    if(t<164)return null;
+    const beat=(t-164)%333, cycle=Math.floor((t-164)/333);
+    if(beat>=250)return null;
+    return {row:gateRows[cycle%gateRows.length],open:beat>=84};
+  }
+  function tailStep(head,velocity,t){
+    let x=head[0]+velocity[0],y=head[1]+velocity[1];
+    const gate=tailGate(t);
+    if((x<0||x>31)&&gate?.open&&y===gate.row)x=(x+32)%32;
+    return [x,y];
+  }
+
   const pockets = [
     {x:18,y:5,w:3,h:4},{x:6,y:3,w:4,h:3},{x:24,y:8,w:3,h:4},{x:12,y:8,w:4,h:3},
     {x:21,y:2,w:3,h:3},{x:4,y:8,w:3,h:3},{x:11,y:3,w:4,h:3},{x:25,y:4,w:3,h:4}
@@ -51,10 +80,17 @@
     for(let k=0;k<448;k++)if(!used.has(k))return [k%32,Math.floor(k/32)];
     return [...head];
   }
-  const rules = {speed,runGap,defender,dashZone,pocket,inside,tailFood};
+  const rules = {speed,runGap,defender,dashZone,dashFront,dashRead,tailGate,tailStep,pocket,inside,tailFood};
 
   const asset = name => { const im = new Image(); im.src = '/byu/assets/' + name + '.webp'; return im; };
   const cosmo=asset('IMG_0819'), tunnel=asset('pressbox/tunnel-at-dusk'), wasatch=asset('pressbox/stadium-wasatch'), teamY=asset('IMG_0806');
+  const northStands=asset('pressbox/touchdown-stands'), smokeRunout=asset('pressbox/byu-vs-texas-entrance');
+  const runStages=[
+    {start:0,board:'SOUTH TUNNEL',label:'WARMUP',headline:'OUT OF THE TUNNEL',prompt:'Find your timing on the single hurdles.',accent:'#b5dbff'},
+    {start:380,board:'UNDER THE LIGHTS',label:'DOUBLE HURDLES',headline:'UNDER THE LIGHTS',prompt:'Two close hurdles. Clear them in one jump.',accent:'#ffd284'},
+    {start:840,board:'NORTH END ZONE',label:'STAGGERED FLIGHT',headline:'NORTH END ZONE',prompt:'Read the spacing. The cadence just changed.',accent:'#ffbaa0'}
+  ];
+
   const runPhoto = new Image(), runMask = new Image();
   runPhoto.src = '/byu/assets/pressbox/cosmo-run-supplied.png';
   runMask.src = '/byu/assets/pressbox/cosmo-run-mask.svg';
@@ -108,11 +144,46 @@
     const g=c.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'#0000');
     box(c,x-r,y-r,r*2,r*2,g);
   }
-  function backdrop(mode) {
-    const key=mode+Number(ready(tunnel))+Number(ready(wasatch))+Number(ready(teamY));
+  function backdrop(mode,stage=0) {
+    const photo=stage===1?northStands:stage===2?smokeRunout:tunnel;
+    const key=mode+stage+Number(ready(photo))+Number(ready(wasatch))+Number(ready(teamY));
     if(sceneCache.has(key))return sceneCache.get(key);
     const board=document.createElement('canvas');board.width=W;board.height=H;const c=board.getContext('2d');
-    if(mode==='run'){
+    if(mode==='run'&&stage>0){
+      // These are display treatments, not game-state changes. The track stays at y=280.
+      box(c,0,0,W,H,stage===1?'#081423':'#191d2c');
+      cover(c,photo,0,28,W,254,.51,.57);
+      box(c,0,28,W,253,fade(c,0,37,0,283,stage===1?
+        [[0,'#0612223b'],[.47,'#0b1d2622'],[1,'#081525d9']]:
+        [[0,'#12162b60'],[.45,'#2d244531'],[1,'#171222e7']]));
+      const rail=stage===1?'#c5e5f1a5':'#ffe4c8a8';
+      for(const side of [-1,1]){
+        const x=side<0?0:W,inner=x-side*126;
+        shape(c,[[x,220],[inner,241],[inner-side*58,280],[x,280]],stage===1?'#1b303ade':'#30283ede');
+        line(c,x,220,inner,240,rail,1.3);
+        for(let i=0;i<6;i++){
+          const at=x-side*i*20,y=221+i*3;
+          line(c,at,y,at,y+22,'#06111cb8',3.5);
+          line(c,at+1,y,at+1,y+22,rail,.52);
+        }
+      }
+      if(stage===1){
+        halo(c,119,124,139,'#9bd2ff24');halo(c,573,97,168,'#ccf4ff25');
+        trackLetter(c,'COUGAR FOOTBALL',320,242,27,'#d6f0ff91');
+      }else{
+        halo(c,500,168,181,'#efbbff36');halo(c,289,100,150,'#ffe0b85b');
+        for(const i of [0,1,2]){
+          const x=357+i*46;
+          shape(c,[[x,279],[x+7,279],[x+9,226],[x+7,251],[x+4,220]],
+            i%2?'#ffe6af33':'#eac6ff37');
+        }
+        trackLetter(c,'DEFEND THE NORTH',320,242,28,'#ffead9a6');
+      }
+      box(c,0,280,W,40,fade(c,0,280,0,320,stage===1?[[0,'#42644d'],[.2,'#324e38'],[1,'#101e19']]:[[0,'#5b5360'],[.2,'#463d48'],[1,'#1c1826']]));
+      texture(c,280,40,stage===1?'#d9eea52b':'#e6cded2b',5200);
+      line(c,0,281,W,281,rail,1.4);
+      type(c,stage===1?'PHOTO: DALEE DESPAIN · CC BY-SA 4.0 · CROPPED':'PHOTO: KEN LUND · CC BY-SA 2.0 · CROPPED',630,315,7.3,'#fff9','right',700);
+    }else if(mode==='run'){
       // Start beneath the concrete south tunnel with the night crowd visible beyond it.
       box(c,0,0,W,H,'#0b1624');
       cover(c,tunnel,0,27,W,253,.68,.62);
@@ -278,7 +349,15 @@
     const t = s.tick + dt, blend = Math.min(1, dt / 3);
     c.save();
     c.setTransform(c.canvas.width / W, 0, 0, c.canvas.height / H, 0, 0);
-    c.drawImage(backdrop(s.mode), 0, 0);
+    const runStage=s.mode==='run'?(s.tick<runStages[1].start?0:s.tick<runStages[2].start?1:2):0;
+    const elapsedStage=s.mode==='run'?t-runStages[runStage].start:0;
+    const scenery=runStage?clamp(elapsedStage/28,0,1):1;
+    if(s.mode==='run'&&runStage&&scenery<1){
+      c.drawImage(backdrop('run',runStage-1),0,0);
+      c.globalAlpha=scenery*scenery*(3-2*scenery);
+      c.drawImage(backdrop('run',runStage),0,0);
+      c.globalAlpha=1;
+    }else c.drawImage(backdrop(s.mode,runStage),0,0);
     if (s.mode === 'run') {
       const pace = speed(t), distance=t<1782?5*t+t*t/660:5*1782+1782*1782/660+(t-1782)*10.4;
       for (let x = -(distance % 70); x < W; x += 70) {
@@ -304,8 +383,22 @@
       }
       const y = Math.min(250, Math.max(0, s.py + s.vy * dt + .4 * dt * dt));
       const airborne = (250 - y) / 80;
-      const wave=t<380?'WARMUP':t<840?'DOUBLE HURDLES':'STAGGERED FLIGHT';
-      type(c,wave,620,57,11,warm,'right',800);
+      const stage=runStages[runStage];
+      type(c,stage.label,620,57,11,stage.accent,'right',800);
+      if(runStage>0&&!finished&&!hud.ready&&elapsedStage<112){
+        // Silent in-world lower-third, high enough never to cover the jumping line.
+        const f=clamp(elapsedStage/12,0,1),out=clamp((112-elapsedStage)/18,0,1);
+        c.save();c.globalAlpha=Math.min(f,out);c.translate((1-f)*48,0);
+        shape(c,[[353,78],[640,78],[640,143],[332,143]],'#031220e8');
+        line(c,353,78,640,78,stage.accent,1.2);
+        type(c,'STAGE 0'+(runStage+1),369,96,11,stage.accent,'left',800);
+        trackLetter(c,stage.headline,491,119,23,'#ffffff');
+        type(c,stage.prompt,369,135,10,'#d5e6f2','left',750);
+        c.restore();
+      }
+      for(let n=0;n<3;n++){
+        line(c,18+n*13,44,27+n*13,44,n<=runStage?stage.accent:'#b3cbe240',1.4);
+      }
       for(let i=0;i<9;i++){
         const drift=(i*7+t*2.8)%30, px=69-drift, py=285-(i*5+t*.7)%11;
         ell(c,px,py,.6+(i%4)*.25,.8,'#b9d9bf5e')
@@ -319,17 +412,17 @@
         }
       }
     } else if (s.mode === 'dash') {
-      const stage=dashZone(s.tick,Number(hud.score)||0), tag=['ZONE COVERAGE','PURSUE & CUT','RED ZONE PRESSURE'][stage-1];
-      type(c,tag,606,324-12,10,warm,'right',800);
-      // Thin first-read guide and an end-zone edge of light.
-      c.save(); c.shadowColor='#c7e4ff';c.shadowBlur=10;
-      line(c,33,69,607,69,'#daedff86',1.5);
-      c.restore();
-      for (const l of s.lanes) {
-        const x = (l.x + l.s * dt + W) % W;
-        if(stage>1 && Math.abs(s.dashY-l.y)<43 && Math.abs(s.dashX+13-x-22)<136){
+      const score=Number(hud.score)||0, front=dashFront(s.tick,score);
+      box(c,33,303,574,17,fade(c,0,303,0,320,[[0,'#07161122'],[1,'#06130ef2']]));
+      type(c,front.name,605,316,10,warm,'right',850);
+      type(c,front.call,319,316,10,'#d8f3df','center',750);
+      c.save();c.shadowColor='#c7e4ff';c.shadowBlur=10;line(c,33,69,607,69,'#daedff86',1.5);c.restore();
+      for(let i=0;i<s.lanes.length;i++){
+        const l=s.lanes[i],x=(l.x+l.s*dt+W)%W;
+        if(dashRead(l,i,s.tick,{x:s.dashX,y:s.dashY},score)){
           const back=l.s<0?1:-1;
           for(let j=1;j<=3;j++)line(c,x+22+back*(16+j*4),l.y+1+j*6,x+22+back*(23+j*5),l.y+1+j*6,'#ffc9bb61',1);
+          c.save();c.strokeStyle='#ffce8b';c.lineWidth=1.25;c.beginPath();c.arc(x+22,l.y+12,18,Math.PI*.15,Math.PI*.85);c.stroke();c.restore();
         }
         athlete(c,x+22,l.y+11,t,true,l.s>=0?.76:-.76);
       }
@@ -337,15 +430,30 @@
       const py = Math.abs((previous?.dashY ?? s.dashY) - s.dashY) > 60 ? s.dashY : lerp(previous?.dashY, s.dashY, blend);
       ell(c, px + 13, py + 12, 21, 16, '#c3eaff39');
       const yards = Math.max(0,Math.min(50,Math.round((285-py)/4.65)));
-      type(c,String(yards).padStart(2,'0')+' YDS',39,312,10,'#edf8ff','left',800);
+      type(c,String(yards).padStart(2,'0')+' YDS',39,316,10,'#edf8ff','left',800);
       athlete(c, px + 13, py + 12, t, false);
     } else {
       const center = p => [p[0] * 20 + 10, p[1] * 20 + 50];
       const trailBlend = Number.isFinite(hud.trailBlend) ? hud.trailBlend : blend;
       const segment = (p, i) => {
-        const before = previous?.body?.[i];
-        return center(before ? [lerp(before[0], p[0], trailBlend), lerp(before[1], p[1], trailBlend)] : p);
+        const before=previous?.body?.[i];
+        return center(before&&Math.abs(before[0]-p[0])<27?[lerp(before[0],p[0],trailBlend),lerp(before[1],p[1],trailBlend)]:p);
       };
+      const gate=tailGate(s.tick);
+      if(gate){
+        const gateY=50+gate.row*20, edge=gate.open?'#81eacb':'#ffe0a4';
+        const bracket=gate.open?'OPEN':'SOON';
+        for(const dir of [-1,1]){
+          const x=dir<0?0:W;
+          halo(c,x,gateY,32,gate.open?'#62f8d25c':'#ffe2a944');
+          box(c,dir<0?0:W-19,gateY-10,19,20,gate.open?'#1d5c5aa8':'#59462eaa');
+          for(const y of [gateY-10,gateY+10])line(c,x,y,x-dir*20,y,edge,1.5);
+          line(c,x-dir*3,gateY-8,x-dir*3,gateY+8,edge,1.7);
+          type(c,bracket,x-dir*22,gateY+3,9,edge,dir<0?'left':'right',900);
+        }
+        box(c,241,42,158,18,'#081d2adc');
+        type(c,gate.open?'SIDELINE TUNNELS OPEN':'SIDELINE TUNNELS ARMING',320,54,10,edge,'center',900);
+      }
       const current=pocket(s.tick);
       if(current){
         const {x:gX,y:gY,w:gW,h:gH,danger}=current, x=gX*20,y=gY*20+40,w=gW*20,h=gH*20;
@@ -365,10 +473,16 @@
       for (let i = s.body.length - 1; i > 0; i--) {
         const [x, y] = segment(s.body[i], i), [a, b] = segment(s.body[i - 1], i - 1);
         c.lineCap = 'round';
-        line(c,x,y+2,a,b+2,'#030d1ae5',15);
-        line(c,x,y,a,b,'#074681',12);
-        line(c,x,y,a,b,'#518fae',8);
-        line(c,x,y-2,a,b-2,'#d2f4ff',1.4);
+        const drawTrail=(sx,sy,ex,ey)=>{
+          line(c,sx,sy+2,ex,ey+2,'#030d1ae5',15);
+          line(c,sx,sy,ex,ey,'#074681',12);
+          line(c,sx,sy,ex,ey,'#518fae',8);
+          line(c,sx,sy-2,ex,ey-2,'#d2f4ff',1.4);
+        };
+        if(Math.abs(s.body[i][0]-s.body[i-1][0])===31){
+          // Logical adjacency through the tunnel, not a line across the whole pitch.
+          drawTrail(x,y,x<320?-3:W+3,y);drawTrail(a,b,a<320?-3:W+3,b);
+        }else drawTrail(x,y,a,b);
         if(i>1)ell(c,x,y,2.8,2.8,'#b5e5f1');
         c.lineCap = 'butt';
       }
@@ -376,14 +490,14 @@
       c.save();c.shadowColor='#bbfaff';c.shadowBlur=8;ell(c,x,y,9.2,9.2,'#137cac');c.restore();
       mascot(c,x,y,20,t,s.body[1]?.[0]>s.body[0][0]);
     }
-    const style={run:['#071222','#163254','#b5dbff','SOUTH TUNNEL'],dash:['#08151b','#174b47','#aeeed1','GOAL-LINE FEED'],snake:['#0b1826','#254651','#d1ecf3','WASATCH LAB']}[s.mode];
+    const style={run:['#071222','#163254',runStages[runStage].accent,runStages[runStage].board],dash:['#08151b','#174b47','#aeeed1','GOAL-LINE FEED'],snake:['#0b1826','#254651','#d1ecf3','WASATCH LAB']}[s.mode];
     box(c,0,0,W,34,style[0]);
     shape(c,[[0,0],[153,0],[128,34],[0,34]],style[1]);
     shape(c,[[534,0],[640,0],[640,34],[512,34]],style[1]);
     line(c,0,33,W,33,style[2]+'9b');
     type(c,style[3],11,21,11,style[2],'left',850);
     type(c,titles[s.mode],161,25,22,'#f1f8ff');
-    const phase=s.mode==='run'?(s.tick<380?1:s.tick<840?2:3):s.mode==='dash'?dashZone(s.tick,Number(hud.score)||0):Math.min(9,1+Math.floor(s.tick/280));
+    const phase=s.mode==='run'?(runStage+1):s.mode==='dash'?dashZone(s.tick,Number(hud.score)||0):Math.min(9,1+Math.floor(s.tick/280));
     type(c,finished?'FINAL':'LV '+phase+(Number.isFinite(hud.score)?'  /  '+hud.score+' PTS':''),628,22,12,warm,'right',800);
     if (finished || hud.ready) {
       box(c, 0, 37, W, 283, '#050c1dcc');

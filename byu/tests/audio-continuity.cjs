@@ -103,14 +103,16 @@ async function main(){
     if(window.blockUnmuted&&this===audioFixture&&!this.muted)return Promise.reject(new DOMException('Test activation required','NotAllowedError'));
     return original.call(this);
    };
-   document.addEventListener('click',e=>{if(e.target.textContent==='Enable sound')window.blockUnmuted=false},true);
+   document.addEventListener('click',e=>{if(e.target.id==='fullscreenButton')window.blockUnmuted=false},true);
   });
   await cue(c.page,'first',{duration:1,sound:'customabcdefghijkl'});
-  await c.page.getByRole('button',{name:'Enable sound',exact:true}).waitFor();
+  assert.equal(await c.page.getByRole('button',{name:'Enable sound',exact:true}).isVisible(),false,'blocked celebration must not prompt');
+  assert.equal(await c.page.evaluate(()=>ByuSoundboard.hasContinuingAudio()),false);
   await fan(c.page);
-  await c.page.getByRole('button',{name:'Enable sound',exact:true}).click();
+  await c.page.getByRole('button',{name:'Fullscreen',exact:true}).click();
+  await cue(c.page,'first',{duration:1,sound:'customabcdefghijkl'});
   await c.page.waitForFunction(()=>ByuSoundboard.hasContinuingAudio());
-  await c.page.getByRole('button',{name:'Enable sound',exact:true}).waitFor({state:'hidden'});
+  assert.equal(await c.page.getByRole('button',{name:'Enable sound',exact:true}).isVisible(),false);
   await c.ctx.close();
 
   const d=await prepare();
@@ -124,16 +126,15 @@ async function main(){
    document.addEventListener('click',e=>{if(e.target.textContent==='Enable sound')window.blockVideoSound=false},true);
   });
   await cue(d.page,'victory',{duration:2,videoKey:'custombcdefghijklm',videoMode:'av',sound:'customabcdefghijkl'});
-  await d.page.getByRole('button',{name:'Enable sound',exact:true}).waitFor();
-  assert.equal(await d.page.locator('video.cue-split-media:not([hidden])').evaluate(v=>v.muted&&!v.paused),true,'native video still shows when autoplay sound is blocked');
-  assert.equal(await d.page.evaluate(()=>!audioFixture.src||audioFixture.paused),true,'chosen original video soundtrack cannot later overlap a fallback track');
-  await d.page.getByRole('button',{name:'Enable sound',exact:true}).click();
+  const quietVideo=d.page.locator('video.cue-split-media:not([hidden])');
+  await quietVideo.waitFor();
+  assert.equal(await quietVideo.evaluate(v=>v.muted&&!v.paused),true,'native video still shows when autoplay sound is blocked');
+  assert.equal(await d.page.getByRole('button',{name:'Enable sound',exact:true}).isVisible(),false,'no video sound prompt');
   await d.page.waitForFunction(()=>ByuSoundboard.hasContinuingAudio());
-  await fan(d.page);
-  assert.equal(await d.page.evaluate(()=>ByuSoundboard.hasContinuingAudio()),true);
+  assert.equal(await d.page.evaluate(()=>!audioFixture.paused),true,'independent sound covers the blocked track');
   await d.ctx.close();
   assert.deepEqual(errors,[]);
-  console.log('Audio continuity passed: real crowd track over a silent Fan Cam, independent visual timer, late video ignored, native AV audio after picture closes, no fullscreen reset, and blocked sound recovery.');
+  console.log('Audio continuity passed: real crowd track over a silent Fan Cam, independent visual timer, late video ignored, native AV audio after picture closes, no fullscreen reset, and native video keeps showing without a prompt.');
  }finally{await browser.close()}
 }
 main().then(()=>server.close()).catch(e=>{console.error(e);process.exitCode=1;server.close()}).finally(()=>fs.rmSync(scratch,{recursive:true,force:true}));

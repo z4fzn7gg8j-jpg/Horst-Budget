@@ -1,39 +1,125 @@
 /* Official source players. Selection is local to the host and never writes cue settings. */
 (function(){
 'use strict';
-const sources=[
- {wire:'customrpltd01clipx',group:'td',cue:'touchdown',id:'RtRXvPgdI-A',label:'LJ Martin takes it in',publisher:'BYU Cougars',start:0,end:14},
- {wire:'customrpltd02clipx',group:'td',cue:'touchdown',id:'UyIi4UzUpeM',label:'Beck to Harline',publisher:'BYU Cougars',start:0,end:19},
- {wire:'customrplpk01clipx',group:'pick',cue:'interception',id:'aOeDq1nnP6k',label:'Evan Johnson’s interception',publisher:'Big 12 Conference',start:0,end:13,rate:.75},
- {wire:'customrplwin1clipx',group:'win',cue:'victory',id:'UjQ1sCA7B0k',label:'BYU celebrates the Pop-Tarts Bowl win',publisher:'Big 12 Conference',start:0,end:20},
- {wire:'customrplp601clipx',group:'six',cue:'interception',id:'zSHZ9NIE1hU',label:'Satuala to the house',publisher:'Big 12 Conference',start:0,end:16,rate:.75}
+const radio=[
+ {wire:'customrpltd05clipx',group:'td',cue:'touchdown',audioTrack:'2446567947',label:'Bear Bachmeier 22-yard touchdown',visualPlayer:'bear',start:1,end:13},
+ {wire:'customrpltd06clipx',group:'td',cue:'touchdown',audioTrack:'2446560876',label:'LJ Martin touchdown',visualPlayer:'lj',artwork:true,start:1,end:13},
+ {wire:'customrpltd07clipx',group:'td',cue:'touchdown',audioTrack:'2446514724',label:'Legend Glasker 77-yard touchdown',visualPlayer:'legend',start:1,end:13},
+ {wire:'customrplpk02clipx',group:'pick',cue:'interception',audioTrack:'2446574598',label:'Tommy Prassas pick-six',start:1,end:13}
 ];
-const byKey=new Map(sources.map(clip=>[clip.wire,Object.freeze(clip)]));
+const sources=[
+ {wire:'customrpltd03clipx',group:'td',cue:'touchdown',id:'Icd83RPhMQk',label:'Chase Roberts toe-tap touchdown',photo:'cougars-take-the-field',photoCredit:'Ken Lund · CC BY-SA 2.0',publisher:'BYU Cougars',audioCredit:'Greg Wrubell · BYU radio',start:19,end:28},
+ {wire:'customrpltd04clipx',group:'td',cue:'touchdown',id:'Icd83RPhMQk',label:'Jaren Hall catches the double-pass touchdown',photo:'cougars-take-the-field',photoCredit:'Ken Lund · CC BY-SA 2.0',publisher:'BYU Cougars',audioCredit:'Greg Wrubell · BYU radio',start:39,end:48},
+ {wire:'customrpltd01clipx',group:'td',cue:'touchdown',id:'RtRXvPgdI-A',label:'LJ Martin takes it in',photo:'kstate-action',photoCredit:'Ken Lund · CC BY-SA 2.0',publisher:'BYU Cougars',start:0,end:14},
+ {wire:'customrpltd02clipx',group:'td',cue:'touchdown',id:'UyIi4UzUpeM',label:'Beck to Harline',photo:'stadium-wasatch',photoCredit:'Pastelitodepapa · CC BY 4.0',publisher:'BYU Cougars',start:0,end:19},
+ {wire:'customrplpk01clipx',group:'pick',cue:'interception',id:'aOeDq1nnP6k',label:'Evan Johnson’s interception',photo:'kstate-defense',photoCredit:'Ken Lund · CC BY-SA 2.0',publisher:'Big 12 Conference',start:0,end:13,rate:.75},
+ {wire:'customrplwin1clipx',group:'win',cue:'victory',id:'UjQ1sCA7B0k',label:'BYU celebrates the Pop-Tarts Bowl win',photo:'game-day-crowd',photoCredit:'Aehlert95 · CC BY-SA 4.0',publisher:'Big 12 Conference',start:0,end:20},
+ {wire:'customrplp601clipx',group:'six',cue:'interception',id:'zSHZ9NIE1hU',label:'Satuala to the house',photo:'kstate-defense',photoCredit:'Ken Lund · CC BY-SA 2.0',publisher:'Big 12 Conference',start:0,end:16,rate:.75}
+];
+const playerCues=[
+ {...radio[0],wire:'customhero01clipx',player:'bear',button:'Bear Touchdown',title:'BEAR TOUCHDOWN!',subtitle:'BEAR BACHMEIER / QUARTERBACK',number:'47'},
+ {...radio[1],wire:'customhero02clipx',player:'lj',button:'LJ Touchdown',title:'LJ TOUCHDOWN!',subtitle:'LJ MARTIN / RUNNING BACK',number:'4',artwork:true},
+ {...radio[2],wire:'customhero03clipx',player:'legend',button:'Legend Glasker Touchdown',title:'GLASKER TOUCHDOWN!',subtitle:'LEGEND GLASKER / WIDE RECEIVER',number:'1'},
+ {wire:'customhero04clipx',player:'satuala',group:'six',cue:'interception',button:'Satuala Pick-Six',title:'SATUALA PICK-SIX!',subtitle:'FALETAU SATUALA / SAFETY',number:'11',start:0,end:0},
+ {...radio[3],wire:'customhero05clipx',player:'prassas',group:'six',button:'Prassas Pick-Six',title:'PRASSAS PICK-SIX!',subtitle:'TOMMY PRASSAS / SAFETY',start:1,end:13}
+];
+const byKey=new Map([...sources,...radio,...playerCues].map(clip=>[clip.wire,Object.freeze(clip)]));
 const lastClip=new Map();
 function fromWire(key){return byKey.get(key)||null}
 function choose(group,random=Math.random){
- const pool=sources.filter(clip=>clip.group===group);
+ const calls=radio.filter(clip=>clip.group===group);
+ const pool=calls.length?calls:sources.filter(clip=>clip.group===group);
  if(!pool.length)return null;
  const available=pool.length>1?pool.filter(c=>c.wire!==lastClip.get(group)):pool;
- const clip=available[Math.floor(random()*available.length)];
+ const clip=group==='td'&&!lastClip.has(group)?available[0]:available[Math.floor(random()*available.length)];
  lastClip.set(group,clip.wire);
  return clip;
 }
 function defaultCommand(key,current){
  const group={touchdown:'td',interception:'pick',victory:'win'}[key];
  if(!group||current.videoKey||current.youtubeId||current.graphic==='uploaded')return null;
+ // Victory Edition is deliberately photo-led; explicitly assigned video still plays.
+ if(key==='victory'&&current.look==='alternate')return null;
  const clip=choose(group);
+ if(!clip)return null;
  const replayDuration=Math.ceil((clip.end-clip.start)/(clip.rate||1))+1;
- return {key:clip.wire,value:current.look==='alternate',config:{...current,videoMode:'muted',
+ return {key:clip.wire,value:current.look==='alternate',config:{...current,videoMode:'av',
    duration:window.ByuCueSettings.hasDuration(key)||!current.duration?current.duration:Math.max(current.duration,replayDuration)}};
 }
 function pickSix(){
  const clip=choose('six'),current=window.ByuCueSettings.get('interception');
  const seconds=Math.ceil((clip.end-clip.start)/(clip.rate||1))+1;
  return {action:'cue',key:clip.wire,value:current.look==='alternate',config:{
-   ...current,duration:seconds,videoMode:'muted',videoKey:'',
+   ...current,duration:seconds,videoMode:'av',videoKey:'',
    title:'PICK SIX!',subtitle:'DEFENSE TO THE HOUSE'
  }};
 }
-window.ByuArchiveReplays={fromWire,defaultCommand,pickSix};
+function playerCommand(player){
+ const clip=playerCues.find(c=>c.player===player);
+ if(!clip)return null;
+ const current=window.ByuCueSettings.get(clip.cue);
+ return {action:'cue',key:clip.wire,value:false,config:{...current,look:'primary',duration:current.duration||18,
+  graphic:'rotate',videoKey:'',youtubeId:null,sound:'none',title:clip.title,subtitle:clip.subtitle}};
+}
+let liveRadio=null,radioApi=null;
+function stopRadio(){
+ const r=liveRadio;liveRadio=null;
+ if(!r)return;
+ clearTimeout(r.deadline);clearTimeout(r.end);
+ try{r.player?.pause()}catch{}
+ r.frame.remove();
+}
+function finishRadio(r,keepArt){
+ if(liveRadio!==r)return;
+ if(!keepArt){stopRadio();return}
+ r.finished=true;
+ clearTimeout(r.deadline);clearTimeout(r.end);
+ try{r.player?.pause()}catch{}
+}
+function loadRadioAPI(){
+ if(window.SC?.Widget)return Promise.resolve();
+ if(!radioApi)radioApi=new Promise((resolve,reject)=>{
+  const tag=document.createElement('script');
+  tag.src='https://w.soundcloud.com/player/api.js';
+  tag.onload=()=>window.SC?.Widget?resolve():reject(Error('SoundCloud player unavailable'));
+  tag.onerror=()=>{tag.remove();reject(Error('SoundCloud player unavailable'))};
+  document.head.append(tag);
+ }).catch(e=>{radioApi=null;throw e});
+ return radioApi;
+}
+function playRadio(clip,stage){
+ stopRadio();
+ if(!clip?.audioTrack||!stage)return;
+ const frame=document.createElement('iframe');
+ frame.className='touchdown-radio-player'+(clip.artwork?' touchdown-radio-artwork':'');frame.allow='autoplay; encrypted-media';
+ frame.title=clip.label+' · BYU Sports Network radio';
+ frame.referrerPolicy='strict-origin-when-cross-origin';
+ const params=new URLSearchParams({url:'https://api.soundcloud.com/tracks/'+clip.audioTrack,
+  visual:clip.artwork?'true':'false',auto_play:'false',show_artwork:clip.artwork?'true':'false',show_comments:'false',
+  show_playcount:'false',show_user:'true',buying:'false',sharing:'false',download:'false'});
+ frame.src='https://w.soundcloud.com/player/?'+params;
+ stage.append(frame);
+ const r={frame,player:null,deadline:null,end:null};liveRadio=r;
+ r.deadline=setTimeout(()=>{if(liveRadio===r)stopRadio()},5000);
+ loadRadioAPI().then(()=>{
+  if(liveRadio!==r)return;
+  const player=r.player=window.SC.Widget(frame),event=window.SC.Widget.Events;
+  player.bind(event.ERROR,()=>{if(liveRadio===r)stopRadio()});
+  player.bind(event.READY,()=>{
+   if(liveRadio!==r)return;
+   player.seekTo(clip.start*1000);player.setVolume(95);player.play();
+  });
+  player.bind(event.PLAY,()=>{
+   if(liveRadio!==r)return;
+   if(r.finished){r.player?.pause();return}
+   clearTimeout(r.deadline);
+   if(r.end==null)r.end=setTimeout(()=>finishRadio(r,clip.artwork),(clip.end-clip.start)*1000+200);
+  });
+  player.bind(event.PLAY_PROGRESS,({currentPosition})=>{
+   if(currentPosition>=clip.end*1000)finishRadio(r,clip.artwork);
+  });
+  player.bind(event.FINISH,()=>finishRadio(r,clip.artwork));
+ }).catch(()=>{if(liveRadio===r)stopRadio()});
+}
+window.ByuArchiveReplays={fromWire,defaultCommand,pickSix,playerCommand,playerCues,playRadio,stopRadio,clearRadioArt:()=>{if(liveRadio?.finished)stopRadio()}};
 })();

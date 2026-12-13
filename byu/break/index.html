@@ -3,28 +3,50 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Call the Drive | Horst Family Stadium</title>
-<link rel="stylesheet" href="break.css">
-<script src="break.js" defer></script>
+<link rel="stylesheet" href="break.css?v=red-zone-2">
+<script src="break.js?v=red-zone-2" defer></script>
 </head><body>
-<header><a href="/byu/join/">← Guest entrance</a><span>HORST FAMILY STADIUM</span></header>
+<header class="top"><a href="/byu/join/">← Guest entrance</a><span>HORST FAMILY STADIUM</span></header>
 <main>
-  <div class="intro"><p class="kicker">THE COMMERCIAL BREAK / PLAY CALLER</p><h1>CALL THE<br>DRIVE.</h1><p>One short drive. You have the headset.</p></div>
-  <section id="lobby">
-    <p>Pick the play for four different looks. No sound, no login, no waiting for the jumbotron. Pass the phone after your drive or compare scores with family on a call.</p>
-    <button type="button" id="start">Start a drive</button>
-    <p id="best"></p>
+  <section class="stadium" id="stadium" aria-label="Field view">
+    <img id="plate" class="plate" src="../assets/pressbox/byu-vs-texas-entrance.webp" alt="">
+    <div class="shade"></div>
+    <div class="field-brand">
+      <span id="feed" class="feed">COMMERCIAL BREAK · SILENT PLAY</span>
+      <h1>CALL THE <em>DRIVE</em></h1>
+      <p id="stageCopy">Four calls. One drive. Your headset.</p>
+    </div>
+    <div class="tactics" id="tactics" aria-hidden="true" hidden>
+      <svg viewBox="0 0 300 134" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs>
+        <path class="yard" d="M12 20h276M12 45h276M12 68h276M12 91h276M12 115h276"/><path class="los" d="M12 68h276"/>
+        <g id="defenders"></g><g class="offense"><circle cx="150" cy="97" r="5"/><circle cx="83" cy="79" r="4"/><circle cx="214" cy="79" r="4"/><circle cx="119" cy="74" r="4"/><circle cx="133" cy="74" r="4"/><circle cx="150" cy="74" r="4"/><circle cx="166" cy="74" r="4"/><circle cx="182" cy="74" r="4"/></g>
+        <path id="route" marker-end="url(#arrow)"/>
+      </svg>
+    </div>
+    <a id="credit" href="https://commons.wikimedia.org/wiki/File:BYU_Cougars_Entering_Field,_BYU_Cougars_40,_University_of_Texas_Longhorns_21,_Lavell_Edwards_Stadium,_Provo,_Utah_(4)_(9696952047).jpg" target="_blank" rel="noopener">Photo: Ken Lund · CC BY-SA 2.0</a>
   </section>
-  <section id="game" hidden>
-    <p class="kicker" id="progress"></p>
+  <section id="lobby" class="desk">
+    <div class="kick">FIELD GENERAL</div>
+    <h2>Read the defense.</h2>
+    <p>Each snap puts a different look on the board. Pick the call, see where it goes, then hand the headset to the next coach.</p>
+    <button type="button" id="start">Start a drive <span aria-hidden="true">→</span></button>
+    <p id="best" class="fine"></p>
+    <p class="fine">Silent · On this device only · No sign-in</p>
+  </section>
+  <section id="game" class="desk" hidden>
+    <div class="scoreline"><span id="progress"></span><span id="position"></span><span><b id="score">0</b> READS</span></div>
+    <ol id="drivePips" aria-label="Drive progress"></ol>
     <h2 id="situation" tabindex="-1"></h2>
     <p id="description"></p>
-    <div id="options"></div>
-    <p id="comment" role="status"></p>
-    <div class="actions"><button type="button" id="next" hidden>Next snap →</button><button type="button" id="exit" class="secondary">Back to the game</button></div>
+    <div id="options" role="group" aria-label="Call the play"></div>
+    <div id="comment" role="status" hidden><strong id="resultTag"></strong><span id="feedback"></span></div>
+    <div class="actions"><button type="button" id="next" hidden>Next snap →</button><button type="button" id="exit" class="secondary">Exit to arcade</button></div>
   </section>
-  <section id="finish" hidden>
-    <h2 id="result" tabindex="-1"></h2><p id="judgment"></p>
-    <div class="actions"><button type="button" id="again">Hand off the headset ↻</button><button type="button" id="copy" class="secondary">Copy result</button></div>
+  <section id="finish" class="desk" hidden>
+    <div class="kick" id="outcome"></div><h2 id="result" tabindex="-1"></h2><p id="judgment"></p>
+    <ol id="recap"></ol>
+    <div class="actions"><button type="button" id="again">Hand off the headset ↻</button><button type="button" id="rematch" class="secondary">Same drive</button><button type="button" id="copy" class="secondary">Copy result</button></div>
     <p id="shareStatus" role="status"></p>
     <p><a href="/byu/join/">Back to the guest entrance</a></p>
   </section>

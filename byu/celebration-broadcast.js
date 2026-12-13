@@ -50,7 +50,7 @@
     bigplay:      ['The Highlight', 'highlight', 'IMG_0818', '56% 48%', 'THE HIGHLIGHT', '!', 'MOMENTUM SHIFT'],
     field:        ['Straight Through', 'upright-view', 'IMG_0832', '52% 65%', 'POINTS ON THE BOARD', '+3', 'THROUGH THE UPRIGHTS'],
     fourth:       ['Last Light', 'last-light', 'pressbox/stadium-wasatch', '61% 51%', 'THE FINAL QUARTER', 'IV', 'FINISH STRONG'],
-    victory:      ['The Victory Edition', 'front-page', 'celebration-archive/archive-runout', '42% 55%', 'THE VICTORY EDITION', 'W', 'COUGAR NATION'],
+    victory:      ['The Victory Edition', 'field-rush', 'celebration-archive/2009-rivalry-field-rush', '61% 51%', 'FINAL WHISTLE', 'W', 'LAVELL EDWARDS STADIUM'],
     penalty:      ['Official Notice', 'official', 'IMG_0839', '57% 32%', 'OFFICIALS / PENALTY', '!', 'FLAG ON THE PLAY']
   };
   const photoCredit = {
@@ -61,10 +61,16 @@
     'pressbox/texas-huddle':'Ken Lund / CC BY-SA 2.0',
     'pressbox/stadium-wasatch':'Pastelitodepapa / CC BY 4.0',
     'celebration-archive/archive-quarterback':'Ken Lund / CC BY-SA 2.0',
-    'celebration-archive/archive-runout':'Ken Lund / CC BY-SA 2.0'
+    'celebration-archive/2009-rivalry-field-rush':'qbac07 / CC BY 2.0'
   };
   const alternateName = event => alternates[event]?.[0] || '';
 
+  const playoffCues=new Set(['touchdown','interception','sack','field','fourth','bigplay','victory']);
+  function addPlayoffBadge(frame,event){
+    if(!playoffCues.has(event))return;
+    const badge=window.ByuHouseIntro?.playoffBadge('cue');
+    if(badge)frame.append(badge);
+  }
   function renderAlternate(root, options, preset){
     const [name, layout, chosen, focus, kicker, token, tag] = alternates[options.event];
     const [shape,,,fallback] = preset;
@@ -96,10 +102,12 @@
     copy.append(node('span','br-alt-kicker',kicker),title,node('p','br-alt-subtitle',options.subtitle));
     const foot=node('div','br-alt-foot');
     const credit=node('span','br-alt-credit',!explicit&&photoCredit[chosen]?photoCredit[chosen]:'HORST FAMILY STADIUM');
-    foot.append(node('span','',tag),credit);
-    image.addEventListener('error',()=>{credit.textContent='HORST FAMILY STADIUM'},{once:true});
+    const caption=node('span','',layout==='field-rush'&&!explicit?'ARCHIVE PHOTO • BYU–UTAH, 2009':tag);
+    foot.append(caption,credit);
+    image.addEventListener('error',()=>{caption.textContent=tag;credit.textContent='HORST FAMILY STADIUM'},{once:true});
     foot.setAttribute('aria-hidden','true');
     frame.append(image,diagram,id,flag,copy,foot);
+    addPlayoffBadge(frame,options.event);
     root.replaceChildren(frame);
     return true;
   }
@@ -116,7 +124,8 @@
     bigplay: 'cosmo-fire', fourth: 'game-day-crowd', victory: 'touchdown-stands'
   };
   const cosmoOutline = '285,80 299,68 314,64 334,62 350,65 361,81 356,105 343,117 357,149 379,187 403,218 430,236 461,247 472,225 471,209 483,188 489,168 505,158 522,149 539,125 568,109 600,103 626,97 644,100 652,113 651,134 640,151 646,178 639,204 655,226 678,236 709,248 727,265 732,295 752,318 773,341 790,369 797,399 792,426 783,441 780,477 765,506 493,506 477,471 467,423 459,382 444,349 414,325 388,296 365,266 346,231 332,198 317,161 310,134 295,117 284,101';
-  function render(root, {event, title, subtitle, graphic, animation, lettering, look}) {
+  const playerLooks={bear:['47','BEAR BACHMEIER'],lj:['4','LJ MARTIN'],legend:['1','LEGEND GLASKER'],satuala:['11','FALETAU SATUALA'],prassas:['','TOMMY PRASSAS']};
+  function render(root, {event, title, subtitle, graphic, animation, lettering, look, player}) {
     const preset = art[event] || (/^custom[a-z0-9]{12}$/.test(event) ? art.custom : null);
     if (!root || !preset) return false;
     if (look === 'alternate' && alternates[event]) return renderAlternate(root,{event,title,subtitle,graphic,animation,lettering},preset);
@@ -124,6 +133,7 @@
     const explicit = /^IMG_\d{4}(?:\(1\))?$/.test(graphic || '');
     const card = node('article', 'br-stage');
     card.dataset.look = shape;
+    if (playerLooks[player])card.dataset.player=player;
     card.dataset.motion = animation === 'none' ? 'static' : 'live';
     const archive = !explicit && photoArchive[event];
     const image = node('img', 'br-image');
@@ -131,7 +141,7 @@
     image.src = cover + (explicit ? graphic : archive ? 'pressbox/' + archive : stockPhoto) + '.webp';
     image.alt = '';
     image.style.objectPosition = explicit ? 'center' : anchor;
-    const hero = !explicit && ['touchdown','victory'].includes(event) && node('div', 'br-hero');
+    const hero = !explicit && (!player||player==='bear') && ['touchdown','victory'].includes(event) && node('div', 'br-hero');
     if (hero) {
       hero.setAttribute('aria-hidden', 'true');
       if (event === 'victory') {
@@ -161,7 +171,14 @@
     foot.setAttribute('aria-hidden', 'true');
     card.append(image, haze, diagram, emblem);
     if (hero) card.append(hero);
+    if (playerLooks[player]&&player!=='bear'){
+      const [number,name]=playerLooks[player];
+      const identity=node('div','br-player-identity');
+      if(number)identity.append(node('span','br-player-number',number));
+      identity.append(node('small','br-player-name',name));card.append(identity);
+    }
     card.append(mark, text, foot);
+    addPlayoffBadge(card,event);
     root.replaceChildren(card);
     return true;
   }

@@ -180,3 +180,23 @@
   .arcade-game[data-mode="snake"] .arcade-pad{--tail-key:56px}
   .arcade-game[data-mode="snake"] .arcade-pad button{font-size:32px}
 }
+
+/* Five games on the same guest playbill. The two quick games play without
+   a QR during commercials or while the family watches remotely. */
+.guest-arcade-picks .arcade-poster[data-mode="drive"]{
+  --arcade-accent:#ffdc9d;--arcade-paper:#f5f7f6;
+  background:linear-gradient(17deg,#0a101cf9 2%,#0b1524e0 27%,#09132206 90%),
+    url('/byu/assets/pressbox/kstate-action.webp') center 46%/cover;
+}
+.guest-arcade-picks .arcade-poster[data-mode="explore"]{
+  --arcade-accent:#bce7ff;--arcade-paper:#f5f7f6;
+  background:linear-gradient(17deg,#071323ff 2%,#061525ec 29%,#0e202426 87%),
+    url('/byu/assets/pressbox/stadium-wasatch.webp') center 54%/cover;
+}
+.guest-arcade-picks a.arcade-poster{text-decoration:none;box-sizing:border-box}
+.guest-arcade-picks a.arcade-poster:focus-visible{outline:2px solid var(--arcade-accent);outline-offset:2px}
+@media(min-width:631px){
+  .guest-arcade-picks{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .guest-arcade-picks .arcade-poster{grid-column:span 2}
+  .guest-arcade-picks a.arcade-poster{grid-column:span 3}
+}

@@ -1,7 +1,7 @@
 /* Celebration library; custom definitions travel in authenticated cues. */
 (function(){
 'use strict';
-const defaults={first:5,third:10,defense:8,touchdown:25,field:10,fourth:45,interception:12,sack:10,fumble:12,downs:12,blocked:12,bigplay:12,penalty:6,victory:0};
+const defaults={first:16,third:17,defense:16,touchdown:20,field:17,fourth:18,interception:18,sack:18,fumble:16,downs:17,blocked:17,bigplay:18,penalty:15,victory:20};
 const builtins=['touchdown','first','defense','third','interception','sack','fumble','downs','blocked','field','bigplay','fourth','victory','penalty'];
 // Reserved custom-key aliases carry only the choice of look through the current
 // relay allowlist. Photo, sound, video and timing retain their existing fields.
@@ -20,7 +20,7 @@ const custom=k=>typeof k==='string'&&/^custom[a-z0-9]{12}$/.test(k);
 const animations=['default','confetti','logo','fireworks','cosmo','spotlights','pulse','grand','none'],textStyles=['impact','shake','glow','slide','none'];
 const txt=(v,max)=>typeof v==='string'?v.trim().slice(0,max):'';
 let saved={},extras={};try{saved=JSON.parse(localStorage.getItem('byu-cue-settings-v1')||'{}')||{};extras=JSON.parse(localStorage.getItem('byu-custom-celebrations-v1')||'{}')||{}}catch{}
-function normalize(k,v={}){return {look:Object.hasOwn(alternateKeys,k)&&v.look==='alternate'?'alternate':'primary',duration:Number.isInteger(v.duration)&&v.duration>=0&&v.duration<=120?v.duration:defaults[k]??(custom(k)?12:0),graphic:typeof v.graphic==='string'&&(/^IMG_\d{4}(?:\(1\))?$/.test(v.graphic)||v.graphic==='uploaded')?v.graphic:'rotate',sound:typeof v.sound==='string'&&(/^[a-z]+$/.test(v.sound)||custom(v.sound))?v.sound:k,videoKey:custom(v.videoKey)?v.videoKey:'',videoMode:['muted','av','audio'].includes(v.videoMode)?v.videoMode:'muted',animation:animations.includes(v.animation)?v.animation:'default',lettering:textStyles.includes(v.lettering)?v.lettering:'impact',capture:typeof v.capture==='boolean'?v.capture:captures.has(k)||custom(k),replay:typeof v.replay==='boolean'?v.replay:(captures.has(k)&&k!=='victory')||custom(k),returnTo:v.returnTo==='billboard'?'billboard':'activity',lighting:txt(v.lighting,100),title:txt(v.title,42),subtitle:txt(v.subtitle,80),pinned:v.pinned!==false}}
+function normalize(k,v={}){return {look:Object.hasOwn(alternateKeys,k)&&v.look==='alternate'?'alternate':'primary',duration:Number.isInteger(v.duration)&&v.duration>=0&&v.duration<=120?v.duration:defaults[k]??(custom(k)?12:0),graphic:typeof v.graphic==='string'&&(/^IMG_\d{4}(?:\(1\))?$/.test(v.graphic)||v.graphic==='uploaded')?v.graphic:'rotate',sound:typeof v.sound==='string'&&(/^[a-z]+$/.test(v.sound)||custom(v.sound))?v.sound:k,videoKey:custom(v.videoKey)?v.videoKey:'',videoMode:['muted','av','audio'].includes(v.videoMode)?v.videoMode:'av',animation:animations.includes(v.animation)?v.animation:'default',lettering:textStyles.includes(v.lettering)?v.lettering:'impact',capture:typeof v.capture==='boolean'?v.capture:captures.has(k)||custom(k),replay:typeof v.replay==='boolean'?v.replay:(captures.has(k)&&k!=='victory')||custom(k),returnTo:v.returnTo==='billboard'?'billboard':'activity',lighting:txt(v.lighting,100),title:txt(v.title,42),subtitle:txt(v.subtitle,80),pinned:v.pinned!==false}}
 const hasDuration=k=>Number.isInteger(saved[k]?.duration);
 function get(k){return normalize(k,saved[k]||extras[k]||{})}
 function definition(k,events){const v=get(k),e=events[k]||['CUSTOM CELEBRATION','RISE & SHOUT','IMG_0820','IMG_0830'];return [v.title||e[0],v.subtitle||e[1],...e.slice(2)]}
@@ -55,7 +55,7 @@ function timingHelp(){
  const video=videoSelect.value, mode=el('editVideoMode').value;
  const linked=!!mediaCatalog.find(item=>item.id===video&&item.youtubeId);
  const separate=audioSelect.value!=='none'&&!!audioSelect.value&&(!video||mode==='muted');
- const track=separate?'Your separate soundtrack plays to the end; this timer does not trim it.':video&&linked&&mode!=='muted'?'Celebration videos from YouTube are muted. Your assigned or default stadium sound plays independently.':video&&['av','audio'].includes(mode)?'Sound from a native video can finish after the picture closes.':'Celebrations without an assigned track use their default stadium sound.';
+ const track=separate?'Your separate soundtrack plays to the end; this timer does not trim it.':video&&linked&&mode!=='muted'?'YouTube tries sound first. The stadium effects are independent, and playback continues if the browser blocks video sound.':video&&['av','audio'].includes(mode)?'Sound from a native video can finish after the picture closes.':'Celebrations without an assigned track use their default stadium sound.';
  const next=el('editReturn').value==='billboard'?'Returns to the normal billboard.':'A ready Fan Cam can take over silently while the music finishes.';
  el('cueTimingHelp').textContent=timer+' '+track+' '+next;
 }

@@ -5,18 +5,21 @@ const assert=require('node:assert/strict');
 const root=process.env.BYU_TEST_ROOT||path.resolve(__dirname,'../..');
 const out=process.env.BYU_TEST_OUTPUT;
 const kinds=['Cougar Cam','Cosmo Dance Cam','Cougar Kiss Cam','Roar Cam','Cougar Flex Cam'];
-const types={'.js':'text/javascript','.html':'text/html','.css':'text/css','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json'};
+const types={'.js':'text/javascript','.html':'text/html','.css':'text/css','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.jpeg':'image/jpeg','.jpg':'image/jpeg'};
 async function ready(page,count){
  await page.waitForFunction(count=>document.querySelectorAll('.cam-bcast[data-ready=true]').length===count,count,{timeout:4500});
 }
 async function measure(page,expected,{viewport,kind,count,orientation}){
  const rows=await page.locator('.cam-bcast video').evaluateAll(videos=>videos.map(v=>{
   const b=v.getBoundingClientRect(),a=v.parentElement.getBoundingClientRect(),cam=v.closest('.cam-bcast'),label=cam.querySelector('.cam-bcast-name').getBoundingClientRect();
-  const art=cam.querySelector('.cam-bcast-kiss .cam-bcast-cutout')?.getBoundingClientRect();
+  const art=cam.querySelector(cam.dataset.popout?'.cam-bcast-hero':'.cam-bcast-kiss .cam-bcast-cutout')?.getBoundingClientRect();
   const box=cam.getBoundingClientRect();
-  const artworkInside=!art||(art.width>0&&art.height>0&&art.left>=box.left-1&&art.right<=box.right+1&&art.top>=box.top-1&&art.bottom<=box.bottom+1&&art.left>=a.right-1);
+  const cross=art?Math.max(0,Math.min(art.right,a.right)-Math.max(art.left,a.left)):0;
+  const artworkInside=!art||(art.width>0&&art.height>0&&art.left>=box.left-1&&art.right<=box.right+1&&art.top>=box.top-1&&art.bottom<=box.bottom+1);
+  const lens=cam.querySelector('.cam-bcast-lens');
+  const filter=getComputedStyle(v).filter;
   const overlap=Math.max(0,Math.min(label.right,a.right)-Math.max(label.left,a.left))*Math.max(0,Math.min(label.bottom,a.bottom)-Math.max(label.top,a.top));
-  return {natural:[v.videoWidth,v.videoHeight],ratio:b.width/b.height,inside:[b.top>=-1,b.bottom<=innerHeight+1,b.left>=-1,b.right<=innerWidth+1],box:[b.top,b.left,b.width,b.height],audio:v.srcObject?.getAudioTracks().length,muted:v.muted&&v.volume===0,fit:getComputedStyle(v).objectFit,overlap,artworkInside};
+  return {natural:[v.videoWidth,v.videoHeight],ratio:b.width/b.height,inside:[b.top>=-1,b.bottom<=innerHeight+1,b.left>=-1,b.right<=innerWidth+1],box:[b.top,b.left,b.width,b.height],audio:v.srcObject?.getAudioTracks().length,muted:v.muted&&v.volume===0,fit:getComputedStyle(v).objectFit,overlap,artworkInside,cross,filter,lens:!!lens,popout:cam.dataset.popout||'',width:a.width};
  }));
  const clipping=await page.evaluate(()=>{
   const panel=document.querySelector('.jumbotron-content').getBoundingClientRect();
@@ -37,7 +40,10 @@ async function measure(page,expected,{viewport,kind,count,orientation}){
   assert.equal(row.audio,0,at);
   assert.equal(row.muted,true,at);
   assert.ok(row.overlap<1,at);
-  assert.ok(row.artworkInside,'Kiss Cam Cosmo is fitted wholly outside the feed: '+at);
+  assert.ok(row.artworkInside,'Cosmo stays inside the stage: '+at);
+  assert.ok(row.cross<=Math.max(3,row.width*.075)+1,'a lean-in cannot cover the center of the feed: '+at);
+  assert.ok(row.lens&&row.filter!=='none','real camera picture is color graded: '+at);
+  if(count===1&&viewport==='TV widescreen')assert.ok(row.popout&&row.cross>1,'solo wide feed should get a visible pop-out: '+at);
  }
 }
 (async()=>{
@@ -111,10 +117,50 @@ async function measure(page,expected,{viewport,kind,count,orientation}){
   await page.evaluate(()=>window.camDrop(1));await ready(page,1);
   assert.equal(await page.evaluate(()=>document.querySelector('.cam-bcast video')===firstCam&&firstCam.srcObject===firstStream),true,'Returning to solo must repaint only layout, not the original video');
   assert.equal(await page.locator('#spectatorRoarTime').textContent(),'9s','Roar scoring must still be shown in solo view');
+  assert.equal(await page.locator('.cam-bcast-roar').evaluate(frame=>frame.style.getPropertyValue('--roar-energy')),'0.72','The outer light follows the existing Roar level, not an audio track.');
+  assert.equal(await page.locator('.cam-bcast-sidefx').evaluate(e=>getComputedStyle(e).display),'none','Stage motion obeys reduced-motion mode.');
+  assert.equal(await page.locator('.cam-bcast-take').evaluate(e=>getComputedStyle(e,'::before').animationName),'none','The opening cue also obeys reduced-motion mode.');
   await page.evaluate(()=>firstCam.cameraSource.testRotate(480,270));
   await page.waitForFunction(()=>firstCam.videoWidth===480&&firstCam.videoHeight===270);
   await measure(page,['480x270'],{viewport:'TV widescreen',kind:'Roar Cam',count:1,orientation:'rotated in place'});
   assert.equal(await page.evaluate(()=>document.querySelector('.cam-bcast video')===firstCam&&firstCam.srcObject===firstStream),true,'Rotation preserves the original feed');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const styles=[];
+  for(const kind of kinds){
+    await page.evaluate(x=>{window.camClear();window.camAttach(0,x,480,270);},kind);
+    await ready(page,1);
+    const style=await page.locator('.cam-bcast-lens').evaluate(node=>({
+      motion:getComputedStyle(node,'::after').animationName,
+      stageMotion:getComputedStyle(node.closest('.cam-bcast').querySelector('.cam-bcast-sidefx i')).animationName,
+      photo:getComputedStyle(node.closest('.cam-bcast').querySelector('video')).filter,
+      open:getComputedStyle(node.closest('.cam-bcast').querySelector('.cam-bcast-take'),'::before').animationName,
+      venue:getComputedStyle(node.closest('.cam-bcast').querySelector('.cam-bcast-venue')).backgroundImage,
+      sceneryDepth:Number(getComputedStyle(node.closest('.cam-bcast').querySelector('.cam-bcast-atmosphere')).zIndex)
+    }));
+    assert.match(style.open,/^air-/);
+    assert.ok(style.sceneryDepth < Number(await page.locator('.cam-bcast-aperture').evaluate(el=>getComputedStyle(el).zIndex)),'The complete cue sits behind the live feed.');
+    const venue=style.venue.match(/^url\("(.*)"\)$/)?.[1];
+    assert.ok(await page.evaluate(async url=>{ const art = new Image();art.src=url;await art.decode();return art.naturalWidth > 0; },venue));
+    styles.push(style);
+    if(out){
+      await page.evaluate(name=>{
+        const cue=document.getAnimations().find(animation=>animation.animationName===name);
+        if(cue){cue.pause();cue.currentTime=280;}
+      },style.open);
+      await page.screenshot({path:path.join(out,'open-TV-'+kinds.indexOf(kind)+'.jpg'),quality:90});
+    }
+  }
+  assert.equal(new Set(styles.map(s=>s.motion)).size,5,'each camera animates its own lens accents');
+  assert.equal(new Set(styles.map(s=>s.stageMotion)).size,5,'each camera gives the outside stage a distinct motion effect');
+  assert.equal(new Set(styles.map(s=>s.photo)).size,5,'each camera has its own visible grade');
+  assert.equal(new Set(styles.map(s=>s.open)).size,5,'Five unique entrance cues.');
+  assert.equal(new Set(styles.map(s=>s.venue)).size,5,'Five local archive backgrounds.');
+  const logo=page.locator('.cam-bcast:not(.cam-bcast-compact) .cfp-lockup-cam .cfp-lockup-mark');
+  await logo.waitFor();
+  assert.ok(await logo.evaluate(i=>i.decode().then(()=>i.naturalWidth>0)));
+  assert.match(await logo.getAttribute('src'),/IMG_0870\.jpg$/);
+  const box=await logo.locator('..').boundingBox(), aperture=await page.locator('.cam-bcast-aperture').boundingBox();
+  assert.ok(box.y>=aperture.y+aperture.height-1,'the playoff badge stays off the camera aperture');
   assert.deepEqual(errors,[]);
   assert.equal(failures.length,0,`${failures.length}/${scenarios} framing cases failed`);
   console.log('PASS: '+scenarios+' camera framing cases, persistent solo-to-duo-to-solo video, and in-place rotation.');

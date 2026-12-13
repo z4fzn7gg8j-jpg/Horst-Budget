@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+ <!-- For the white-paper alternate: knock out the paper, keep gold, and
+      reverse the black type/laces for a dark stadium background. -->
+ <filter id="white-paper" color-interpolation-filters="sRGB">
+  <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 -3 0 2.84" result="ink"/>
+  <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -5 0 0 0 1.18" result="lightLetters"/>
+  <feComposite in="lightLetters" in2="SourceGraphic" operator="over"/>
+  <feComposite in2="ink" operator="in"/>
+ </filter>
+ <!-- Remove the near-black background without altering the gold and white. -->
+ <filter id="black-paper" color-interpolation-filters="sRGB">
+  <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  7 0 0 0 -.19" result="ink"/>
+  <feComposite in="SourceGraphic" in2="ink" operator="in"/>
+ </filter>
+</svg>

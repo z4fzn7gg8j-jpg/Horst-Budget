@@ -5,6 +5,8 @@ const cfg=window.BYU_RELAY_CONFIG||{},listeners=new Set(),peers=new Map();
 const arcadeKinds=new Set(['Cosmo Run','End Zone Dash','Cougar Tail Chase']);
 const pendingRounds=new Map();let flushRoundsTask=null,gameHeartbeatBusy=false;let uploadPeer=null,uploadChannel=null;
 let retryMedia=null,deviceTimer=null,mediaOfferBusy=false;let role='',session=null,pollTimer=null,scoreTimer=null,stopped=false,cursor=0,activity=null,guestPeer=null,guestChannel=null,guestStream=null,lastHeartbeat=0,sendChain=Promise.resolve(),polling=false,connected=false,joinTask=null;
+let pendingInvite=null,guestJoinRetry=null,guestJoinAttempts=0;
+const temporary=e=>!e.status||e.status>=500||[408,429].includes(e.status);
 const emit=m=>{for(const cb of listeners)try{cb(m)}catch(e){console.warn('BYU listener failed',e.message)}};
 function status(msg){const projectorStatus=document.getElementById('projectorConnection');if(projectorStatus){projectorStatus.textContent=msg;projectorStatus.hidden=connected&&!!document.querySelector('.joinQR img')?.getAttribute('src')}const a=document.getElementById('connection');if(a)a.textContent=msg;const b=document.getElementById('guestConnection');if(b)b.textContent=msg;const gameStatus=document.querySelector('[data-arcade-connection]');if(gameStatus&&!gameStatus.dataset.round)gameStatus.textContent=connected?'Stadium connected':stopped?'Session ended. Score stays on this phone.':'Reconnecting to TV. Keep playing on this phone.';emit({type:'status',connected,message:msg})}
 function parse(v){try{return JSON.parse(v)}catch{return null}}
@@ -31,12 +33,35 @@ async function initialize(r){
  const hash=new URLSearchParams(location.hash.slice(1)),invitation=hash.get('invite'),old=saved();
  if(invitation||hash.has('projector')||hash.has('reaction'))history.replaceState(null,'',location.pathname+location.search);
  if(role==='guest'){
- if(invitation){session=null;stash({...await request('join',{invite:invitation}),role:'guest'})}
- else if(old?.role==='guest'&&old.token){stash(old);try{stash({...old,...await request('session')})}catch{session=null;sessionStorage.removeItem('byu-stadium-session')}}
+ if(invitation){pendingInvite=invitation;guestJoinAttempts=0;sessionStorage.removeItem('byu-stadium-session')}
+ if(pendingInvite){session=null;stash({...await request('join',{invite:pendingInvite}),role:'guest'})}
+ else if(old?.role==='guest'&&old.token){
+   stash(old);
+   try{stash({...old,...await request('session')})}
+   catch(e){session=null;if(!temporary(e))sessionStorage.removeItem('byu-stadium-session');throw e}
+ }
  if(!session)throw Error('Scan the current Jumbotron QR code to join.');
+ pendingInvite=null;guestJoinAttempts=0;clearTimeout(guestJoinRetry);
  }else{session=null;sessionStorage.removeItem('byu-stadium-session');stash({...await openNetwork(),role});cursor=0}
  connected=true;stopped=false;status(role==='guest'?'Connected — your activity will join the Jumbotron queue.':'Stadium connected');links();poll();if(role!=='reaction')refreshScores();clearInterval(deviceTimer);if(['projector','reaction'].includes(role)){const beat=()=>send({type:'reaction-status',active:role==='projector'||guestPeer?.connectionState==='connected'}).catch(()=>{});beat();deviceTimer=setInterval(beat,5000)}return true;
- }catch(e){connected=false;status(role==='guest'?e.message:'Media service will retry automatically');if(role!=='guest'&&!stopped)setTimeout(()=>initialize(role==='host'?'control':role),10000);return false}finally{joinTask=null}})();return joinTask;
+ }catch(e){
+  connected=false;
+  if(role==='guest'){
+   const retryable=(pendingInvite||saved()?.role==='guest')&&temporary(e);
+   if(!stopped&&retryable&&guestJoinAttempts<3){
+    const delay=1200*2**guestJoinAttempts++;
+    status('Connecting to the stadium again. You can still play here.');
+    clearTimeout(guestJoinRetry);guestJoinRetry=setTimeout(()=>initialize(r),delay);
+   }else{
+    pendingInvite=null;
+    status(retryable?'Could not reach the stadium. Reopen your family invitation to try again.':e.message);
+   }
+  }else{
+   status('Media service will retry automatically');
+   if(!stopped)setTimeout(()=>initialize(role==='host'?'control':role),10000);
+  }
+  return false;
+ }finally{joinTask=null}})();return joinTask;
 }
 function queue(op,body){const p=sendChain.catch(()=>{}).then(()=>request(op,body));sendChain=p.catch(e=>{status(e.message)});return p}
 function send(m){if(!connected)return Promise.reject(Error('Stadium not connected'));const payload={...m};delete payload.type;delete payload.source;delete payload.frame;delete payload.stream;delete payload.member;return queue('send',{kind:m.type,payload})}
@@ -181,7 +206,7 @@ function finish(a){
  activity=null;const old=guestPeer;setTimeout(()=>{if(guestPeer===old){old?.close();guestPeer=null;guestChannel=null}},5000)
 }
 function leave(a){clearTimeout(retryMedia);guestStream=null;if(a&&connected)send({type:'leave',id:a.id}).catch(()=>{});activity=null;guestPeer?.close();guestPeer=null;guestChannel=null}
-function shutdown(){clearTimeout(retryMedia);clearInterval(deviceTimer);stopped=true;connected=false;clearTimeout(pollTimer);clearTimeout(scoreTimer);closePeers()}
+function shutdown(){clearTimeout(guestJoinRetry);pendingInvite=null;clearTimeout(retryMedia);clearInterval(deviceTimer);stopped=true;connected=false;clearTimeout(pollTimer);clearTimeout(scoreTimer);closePeers()}
 window.ByuRelay={initialize,subscribe:cb=>{listeners.add(cb);return()=>listeners.delete(cb)},send,chat:(name,text)=>request('chat_send',{name,text}),clearChat:()=>request('chat_clear'),openUpload,begin,heartbeat,frame,gameState,finish,leave,startReaction,stopReaction,ready:()=>connected,guestInvite:()=>role==='host'&&connected&&session?.invite?urlFor('guest',session.invite):null,qrReady,configured:()=>!!cfg.enabled,refreshScores,refreshQR,close:async()=>{await request('close');shutdown();sessionStorage.removeItem('byu-stadium-session')},shutdown};
 window.addEventListener('pagehide',()=>{if(role==='reaction')stopReaction();else if(activity)leave(activity);shutdown()});
 })();

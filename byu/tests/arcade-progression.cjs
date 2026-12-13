@@ -41,4 +41,21 @@ for(const t of [250,280,379,400,582,620,900,999]){
  assert.equal(rules.inside(rules.pocket(t),food),false);
  assert.equal(rules.inside(rules.pocket(t+77),food),false);
 }
-console.log('Arcade rules: progressive hurdle timing, bounded defender pursuit and warning zones passed');
+assert.equal(rules.dashFront(0,0).name,'WIDE ZONE');
+assert.equal(rules.dashFront(480,0).name,'EDGE CONTAIN');
+assert.equal(rules.dashFront(480,7).name,'MIDDLE CLAMP');
+assert.equal(rules.dashFront(1100,0).name,'RED ZONE PRESSURE');
+const exposedRunner={x:250,y:80};
+assert.equal(rules.dashRead(l,0,490,exposedRunner,0),true);
+assert.equal(rules.dashRead(l,0,490,exposedRunner,7),false);
+assert.equal(rules.tailGate(163),null);
+assert.equal(rules.tailGate(164).open,false);
+assert.equal(rules.tailGate(247).open,false);
+assert.equal(rules.tailGate(248).open,true);
+assert.equal(String(rules.tailStep([0,7],[-1,0],248)),'31,7');
+assert.equal(String(rules.tailStep([31,7],[1,0],248)),'0,7');
+assert.equal(String(rules.tailStep([0,6],[-1,0],248)),'-1,6');
+assert.equal(String(rules.tailStep([0,7],[-1,0],247)),'-1,7');
+assert.equal(String(rules.tailStep([0,7],[-1,0],414)),'-1,7');
+assert.notEqual(rules.tailGate(581).row,7);
+console.log('Arcade rules: hurdle timing, adaptive fronts, bounded pursuit, warning zones, and timed tunnel crossings passed');

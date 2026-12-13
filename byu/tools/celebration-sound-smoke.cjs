@@ -13,20 +13,45 @@ const {chromium}=require('playwright');
   assert.equal(await playing(),false,'idle does not start stadium audio');
   const mapped=await tv.evaluate(()=>ByuCueSettings.keys().map(k=>[k,ByuStadiumMix.defaultSound(k)]));
   assert.ok(mapped.length===14&&mapped.every(([,url])=>url));
+  assert.ok(await tv.evaluate(()=>ByuCueSettings.keys().every(k=>{const {duration}=ByuCueSettings.get(k);return duration>=15&&duration<=20})));
   assert.ok(new Set(mapped.map(([,url])=>url)).size>=8,'event-specific variety');
-  for(const [cue,bed] of [...mapped,['customsoundtest001','/byu/assets/pressbox/crowd-turn.mp3']]){
+  for(const [cue,bed] of [...mapped,['customsoundtest001','/byu/assets/pressbox/drive-cheer-bed.mp3']]){
     await tv.evaluate(([cue])=>window.byuRemoteCue(cue,{sound:'none',duration:12}),[cue]);
     assert.ok(await playing(),cue+' starts real audio');
+    const length=await tv.locator('#screen audio').evaluateAll(p=>p.find(a=>!a.paused).duration);
+    assert.ok(length>=8&&length<=12,cue+' actual audio length: '+length);
     assert.equal(await tv.locator('#screen audio').evaluateAll(p=>new URL(p.find(a=>!a.paused).src).pathname),bed);
   }
-  await host.getByRole('button',{name:'Back to the game'}).click();
+  await host.getByText('Game Modes',{exact:true}).click();
+ await host.getByRole('button',{name:'Kickoff',exact:true}).click();
   await tv.waitForFunction(()=>[...document.querySelectorAll('#screen audio')].every(a=>a.paused));
-  assert.equal(await playing(),false,'Back to the game kills the fallback sound');
+  assert.equal(await playing(),false,'Kickoff stops the fallback sound');
   await tv.evaluate(()=>window.byuRemoteCue('touchdown',{sound:'custommissing00001',duration:12}));
   assert.ok(await playing(),'missing assigned audio falls back');
+  for(const form of ['av','muted','blocked']){
+    await tv.evaluate(async form=>{
+      const prepare=ByuAV.preparePlayback, resolve=ByuMedia.soundboardURL, play=HTMLMediaElement.prototype.play;
+      ByuAV.preparePlayback=async ()=>{};
+      ByuMedia.soundboardURL=async (key,video)=>video?'/byu/unlock.mp4':resolve(key,false);
+      if(form==='blocked')HTMLMediaElement.prototype.play=function(){
+        if(this.tagName==='VIDEO'&&!this.muted)return Promise.reject(new DOMException('Browser denied sound','NotAllowedError'));
+        return play.call(this);
+      };
+      try{
+        await window.byuRemoteCue('touchdown',{sound:'none',videoKey:'customfixture00000',videoMode:form==='muted'?'muted':'av',duration:15});
+        const v=document.querySelector('#screen .soundboard-video');
+        if(!v||v.hidden||v.muted!==(form!=='av'))throw Error('projector video state: '+form);
+        if(v.controls)throw Error('celebration showed native recovery controls: '+form);
+      }finally{
+        ByuAV.preparePlayback=prepare;ByuMedia.soundboardURL=resolve;HTMLMediaElement.prototype.play=play;
+      }
+    },form);
+    assert.ok(await playing(),form+' uploaded video retains independent stadium sound');
+    assert.equal(await tv.locator('.playback-recovery:visible').count(),0);
+  }
   await host.evaluate(()=>ByuDirector.hostCommand('mute',{value:true}));
   await tv.waitForFunction(()=>[...document.querySelectorAll('#screen audio')].every(a=>a.paused));
   assert.equal(await playing(),false,'Stop sound works');
-  console.log('PASS: 14 playable stadium tracks, custom and missing-audio fallback, silent idle and stop.');
+  console.log('PASS: 14 playable stadium tracks, custom and missing-audio fallback, independent uploaded-video sound, silent idle and stop.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -3,28 +3,28 @@
 'use strict';
 const STORE='byu-stadium-mix-assignments-v1';
 const cues=[
- {wire:'custommixscoreboxx',kind:'touchdown',event:'touchdown',button:'Touchdown • Stadium mix',seconds:31,coach:{id:'2saVBNQgNUM',at:10.2,start:82,end:100},
+ {wire:'custommixscoreboxx',kind:'touchdown',event:'touchdown',button:'Touchdown • Stadium mix',seconds:20,
   films:[{id:'RtRXvPgdI-A',start:0,end:12},{id:'UyIi4UzUpeM',start:0,end:13}],
-  beds:[['scoring-boom',.20,.70,.20],['end-zone-roar',.60,.62,.22]],voiceAt:2.35},
- {wire:'custommixfieldgoal',kind:'field',event:'field',button:'Field Goal • Stadium mix',seconds:10,
-  beds:[['scoring-boom',.28,.60,.18],['uprights-cheer',.65,.54,.16]],voiceAt:2.2},
- {wire:'custommixsackboxxx',kind:'sack',event:'sack',button:'Sack • Stadium mix',seconds:23,coach:{provider:'facebook',id:'946787274568073',at:1.65},
-  beds:[['pads-hit',.10,.76,.23],['third-down-roar',.38,.64,.18]],voiceAt:1.65},
- {wire:'custommixtimeoutxx',kind:'timeout',event:'bigplay',button:'Crowd Timeout',seconds:32,
+  beds:[['scoring-boom',.20,.70,.20],['big-play-bed',.60,.62,.22]],voiceAt:2.35},
+ {wire:'custommixfieldgoal',kind:'field',event:'field',button:'Field Goal • Stadium mix',seconds:17,
+  beds:[['scoring-boom',.28,.60,.18],['field-crowd-bed',.65,.54,.16]],voiceAt:2.2},
+ {wire:'custommixsackboxxx',kind:'sack',event:'sack',button:'Sack • Stadium mix',seconds:18,
+  beds:[['pads-hit',.10,.76,.23],['sack-crowd-bed',.38,.64,.18]],voiceAt:1.65},
+ {wire:'custommixtimeoutxx',kind:'timeout',event:'bigplay',button:'Commercial',seconds:32,
   title:'COUGAR NATION',subtitle:'TIMEOUT • THE CROWD TAKES OVER',
   films:[{id:'lyy7hgRYpc4',start:0,end:26}],beds:[],voiceAt:.62}
 ];
 // Shipped stadium beds work on any projector, with no media import required.
 const celebrationBeds=Object.freeze({
- touchdown:'touchdown-crowd-mix',picksix:'scoring-boom',first:'crowd-turn',defense:'short-yardage-stop',
- third:'third-down-roar',interception:'end-zone-roar',sack:'pads-hit',
- fumble:'crowd-turn',downs:'short-yardage-stop',blocked:'end-zone-roar',
- field:'uprights-cheer',bigplay:'end-zone-roar',fourth:'third-down-roar',
- victory:'victory-roar',penalty:'crowd-turn'
+ touchdown:'touchdown-stadium-bed',picksix:'pick-six-bed',first:'drive-cheer-bed',defense:'defense-cheer-bed',
+ third:'third-down-bed',interception:'big-play-bed',sack:'sack-stadium-bed',
+ fumble:'drive-cheer-bed',downs:'defense-cheer-bed',blocked:'big-play-bed',
+ field:'field-stadium-bed',bigplay:'big-play-bed',fourth:'third-down-bed',
+ victory:'victory-stadium-bed',penalty:'drive-cheer-bed'
 });
 function defaultSound(event){
  const custom=typeof event==='string'&&/^custom[a-z0-9]{12}$/.test(event);
- const clip=Object.hasOwn(celebrationBeds,event)?celebrationBeds[event]:custom?'crowd-turn':null;
+ const clip=Object.hasOwn(celebrationBeds,event)?celebrationBeds[event]:custom?'drive-cheer-bed':null;
  return clip?'/byu/assets/pressbox/'+clip+'.mp3':null;
 }
 let current=null,coachFrame=null;
@@ -147,34 +147,17 @@ function celebrationTrack(key,base){
 function mount(){
  const root=document.getElementById('crowdTimeoutSlot');if(!root)return;
  const status=document.getElementById('stadiumMixStatus');
- const settings=document.getElementById('stadiumMixOptions');
  for(const cue of [timeoutBase]){
    const button=document.createElement('button');button.type='button';button.textContent=cue.button;
    button.dataset.stadiumMix=cue.kind;
    button.addEventListener('click',async()=>{
       status.textContent='Sending '+cue.button+' to the Jumbotron…';
-      try{await ByuCloud.dispatch(command(cue));status.textContent='Sent '+cue.button+'. TV broadcast sound is unchanged.'}
+      try{await ByuCloud.dispatch(command(cue));status.textContent='Sent '+cue.button+'. TV broadcast sound is unchanged.';const mode=document.getElementById('modeHostStatus');if(mode)mode.textContent=' • Commercial'}
       catch{status.textContent='Could not send '+cue.button+'. Check the Jumbotron connection.'}
    });
    root.append(button);
  }
- ByuAV.listMedia().then(items=>{
-   for(const cue of cues){
-     const field=document.createElement('label'), select=document.createElement('select');
-     field.textContent=cue.kind==='timeout'?'Crowd Timeout soundtrack':cue.kind==='sack'?'Sack voice clip':cue.kind==='field'?'Field-goal soundtrack':'Touchdown voice clip';
-     const fallback=cue.kind==='timeout'?'Live band sound in the source video':cue.kind==='touchdown'?'Scoring boom and crowd eruption':cue.kind==='field'?'Scoring boom and crowd only':'Center Street’s Kalani reel (press Play)';
-     select.append(new Option(fallback,''));
-     for(const item of items)if(item.kind==='audio'&&clipID(item.id))select.append(new Option(item.name,item.id));
-     select.value=originals()[cue.kind]||'';
-     if(select.selectedIndex<0)select.selectedIndex=0;
-     select.addEventListener('change',()=>{
-       const profile=originals();if(select.value)profile[cue.kind]=select.value;else delete profile[cue.kind];
-       localStorage.setItem(STORE,JSON.stringify(profile));
-       status.textContent='Stadium mix saved. Existing celebration settings were not changed.';
-     });
-     field.append(select);settings.append(field);
-   }
- }).catch(()=>{status.textContent='Could not open the audio library on this device.'});
+
 }
 window.ByuStadiumMix={defaultSound,celebrationCommand,celebrationTrack,launch,stop,isPlaying,byWire,variant,mount,command,showFacebookCoach,closeCoach};
 })();

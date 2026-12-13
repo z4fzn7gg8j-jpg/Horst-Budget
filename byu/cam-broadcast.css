@@ -1,5 +1,5 @@
-/* Broadcast stage: artwork never overlaps the camera aperture. Keep the
-   aperture ratio intrinsic and every decoration on an independent layer. */
+/* Broadcast stage: keep the camera aperture intrinsic. Mascots may cross a
+   narrow outer edge on solo cameras, leaving the center of the feed clear. */
 .byu-cam-frame.cam-bcast {
   --cam-ratio: 1.777778;
   --cam-height: 48vh;
@@ -316,4 +316,221 @@
   #scene .fan-grid.fan-broadcast-grid[data-count="1"] .cam-bcast-kiss .cam-bcast-name {
     font-size:clamp(18px,6vh,32px);
   }
+}
+
+/* Lens grades are on the feed itself. Lighting overlays are feathered to
+   the outer edge, and the mascot may cross only one narrow edge rail. */
+.cam-bcast {--lens-grade:none;--lens-tint:#9ad6ff;--lens-motion:cam-rim-glide}
+.cam-bcast-cougar {--lens-grade:contrast(1.12) saturate(1.20) brightness(1.04);--lens-tint:#7bd1ff}
+.cam-bcast-dance {--lens-grade:contrast(1.13) saturate(1.32) hue-rotate(7deg);--lens-tint:#c7a2ff;--lens-motion:cam-dance-orbit}
+.cam-bcast-kiss {--lens-grade:sepia(.11) saturate(1.16) brightness(1.05) contrast(1.04);--lens-tint:#ffb3ca;--lens-motion:cam-rose-breathe}
+.cam-bcast-roar {--lens-grade:contrast(1.19) saturate(1.17);--lens-tint:#ffc373;--lens-motion:cam-roar-wave}
+.cam-bcast-flex {--lens-grade:contrast(1.23) saturate(.78) brightness(1.08);--lens-tint:#87e5e8;--lens-motion:cam-flex-light}
+.cam-bcast[data-ready="true"] .cam-bcast-aperture > :is(video,img.spectator-frame){filter:var(--lens-grade)}
+.cam-bcast .cam-bcast-lens{
+  position:absolute;inset:0;pointer-events:none;opacity:0;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lens-tint) 62%,transparent),
+    inset 0 0 clamp(10px,2vw,28px) color-mix(in srgb,var(--lens-tint) 32%,transparent);
+  transition:opacity .25s ease;
+}
+.cam-bcast[data-ready="true"] .cam-bcast-lens{opacity:1}
+.cam-bcast .cam-bcast-lens::before,.cam-bcast .cam-bcast-lens::after{content:"";position:absolute;inset:0;pointer-events:none}
+.cam-bcast .cam-bcast-lens::before{
+  background:radial-gradient(ellipse at 50% 50%,transparent 56%,color-mix(in srgb,var(--lens-tint) 31%,transparent) 135%);
+}
+.cam-bcast .cam-bcast-lens::after{
+  background:radial-gradient(ellipse at 5% 8%,var(--lens-tint),transparent 38%),
+    radial-gradient(ellipse at 95% 97%,var(--lens-tint),transparent 33%);
+  opacity:.24;
+  mask-image:radial-gradient(ellipse at 50% 50%,transparent 58%,#000 100%);
+  animation:var(--lens-motion) 5.8s ease-in-out infinite;
+}
+.cam-bcast-dance .cam-bcast-lens::after{
+  background:conic-gradient(from 22deg at 50% 52%,#ac87ffb5,transparent 24%,#7ad9ff9c 44%,transparent 67%,#cb9af3a6);
+}
+.cam-bcast-kiss .cam-bcast-lens::after{
+  background:radial-gradient(ellipse at 10% 94%,#fa678f,transparent 35%),
+    radial-gradient(ellipse at 96% 6%,#ffced0,transparent 41%);
+}
+.cam-bcast-roar .cam-bcast-lens::after{
+  background:repeating-radial-gradient(ellipse at 50% 50%,transparent 0 11%,#ffc3738a 12%,transparent 14% 20%);
+}
+.cam-bcast-flex .cam-bcast-lens::after{
+  background:linear-gradient(135deg,#c1fcf5 0 3%,transparent 13% 76%,#36a5bc 100%);
+}
+.cam-bcast[data-popout] .cam-bcast-hero{
+  position:absolute;grid-area:auto;z-index:4;left:var(--mascot-left);top:var(--mascot-top);
+  width:var(--mascot-width);height:var(--mascot-height);inset-inline-end:auto;
+  display:block;filter:drop-shadow(0 0 2px color-mix(in srgb,var(--lens-tint) 62%,transparent)) drop-shadow(0 7px 7px #02060c9e);
+}
+.cam-bcast[data-popout] .cam-bcast-cutout{
+  position:absolute;display:block;inset:0;width:100%;height:100%;max-block-size:none;
+  overflow:hidden;mask-image:linear-gradient(#000 0% 91%,transparent);
+}
+.cam-bcast[data-popout][data-ready="true"] .cam-bcast-cutout{animation:cam-hero-rise .52s cubic-bezier(.2,.75,.3,1) both}
+@keyframes cam-hero-rise {from{translate:0 7%;opacity:.55}to{translate:0 0;opacity:1}}
+@keyframes cam-rim-glide {0%,100%{opacity:.19}50%{opacity:.46}}
+@keyframes cam-dance-orbit {0%,100%{opacity:.20;filter:hue-rotate(0deg)}50%{opacity:.44;filter:hue-rotate(37deg)}}
+@keyframes cam-rose-breathe {0%,100%{opacity:.19}50%{opacity:.43}}
+@keyframes cam-roar-wave {0%,100%{opacity:.19;scale:1}52%{opacity:.46;scale:1.13}}
+@keyframes cam-flex-light {0%,100%{opacity:.21}42%{opacity:.46}}
+@media(prefers-reduced-motion:reduce){
+  .cam-bcast .cam-bcast-lens::after,.cam-bcast[data-popout][data-ready="true"] .cam-bcast-cutout{animation:none}
+  .cam-bcast .cam-bcast-lens{transition:none}
+}
+.cam-bcast:not(.cam-bcast-compact) .cam-bcast-aperture{
+  outline:1px solid color-mix(in srgb,var(--lens-tint) 58%,#071019);
+  outline-offset:2px;
+}
+.cam-bcast:not(.cam-bcast-compact) .cam-bcast-aperture::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(var(--lens-tint),var(--lens-tint)) 0 0/18px 2px,
+    linear-gradient(var(--lens-tint),var(--lens-tint)) 0 0/2px 18px,
+    linear-gradient(var(--lens-tint),var(--lens-tint)) 100% 100%/18px 2px,
+    linear-gradient(var(--lens-tint),var(--lens-tint)) 100% 100%/2px 18px;
+  background-repeat:no-repeat;opacity:.65;
+}
+
+/* Stage motion stays behind the camera picture; only a graded rim touches
+   the video. Each themed animation has a different path and tempo. */
+.cam-bcast-sidefx{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .36s ease}
+.cam-bcast[data-ready="true"]:not(.cam-bcast-compact) .cam-bcast-sidefx{opacity:1}
+.cam-bcast-sidefx i{position:absolute;display:block;font-size:0}
+.cam-bcast-sidefx i:nth-child(2){--fx-wait:-1.65s}
+.cam-bcast-sidefx i:nth-child(3){--fx-wait:-3.1s}
+.cam-bcast-cougar .cam-bcast-sidefx i{
+  left:-14%;bottom:8%;width:56%;height:2px;
+  background:linear-gradient(90deg,transparent 10%,#5eb7ff20 30%,#d8f4ff 65%,transparent 93%);
+  box-shadow:0 -1px 14px #2488fd;transform:rotate(-24deg);
+  animation:cam-crowd-trail 5.4s var(--fx-wait,0s) cubic-bezier(.3,.6,.49,1) infinite;
+}
+@keyframes cam-crowd-trail{0%{translate:-42% 20px;opacity:0}28%{opacity:.86}75%,100%{translate:35% -110px;opacity:0}}
+.cam-bcast-dance .cam-bcast-sidefx i{
+  right:-2%;top:-4%;width:50%;height:125%;transform-origin:72% 0%;filter:blur(9px);
+  background:conic-gradient(from 151deg at 72% 0%,transparent,#bfa7ff79 13deg,#7ca3ff31 24deg,transparent 37deg);
+  animation:cam-dance-spot 5.6s var(--fx-wait,0s) ease-in-out infinite alternate;
+}
+.cam-bcast-dance .cam-bcast-sidefx i:nth-child(2){--spot-angle:-19deg;filter:hue-rotate(31deg) blur(12px);right:-8%}
+.cam-bcast-dance .cam-bcast-sidefx i:nth-child(3){--spot-angle:22deg;filter:hue-rotate(-22deg) blur(10px);right:6%}
+@keyframes cam-dance-spot{from{rotate:var(--spot-angle,-9deg);opacity:.19}to{rotate:calc(var(--spot-angle,-9deg) + 19deg);opacity:.83}}
+.cam-bcast-kiss .cam-bcast-sidefx i{
+  left:7%;bottom:6%;width:clamp(9px,1.5cqw,17px);aspect-ratio:1.65;
+  background:radial-gradient(circle at 27% 35%,#ffd8dd,#f687a2 65%,#ab2656);
+  border-radius:78% 38% 82% 24%;filter:drop-shadow(0 0 5px #fd86a584);
+  animation:cam-petal-lift 6s var(--fx-wait,0s) ease-in-out infinite;
+}
+.cam-bcast-kiss .cam-bcast-sidefx i:nth-child(2){left:13%;bottom:13%}
+.cam-bcast-kiss .cam-bcast-sidefx i:nth-child(3){left:auto;right:11%;bottom:5%}
+@keyframes cam-petal-lift{0%{translate:0 22px;rotate:35deg;opacity:0}33%{opacity:.88}74%,100%{translate:19px -97px;rotate:-102deg;opacity:0}}
+.cam-bcast-roar{--roar-energy:.27}
+.cam-bcast-roar .cam-bcast-sidefx i{
+  left:8%;top:13%;width:35%;aspect-ratio:1;border-radius:50%;
+  border:1px solid #ffd09d;box-shadow:0 0 14px #ffc16d81,inset 0 0 17px #ca6a18a6;
+  animation:cam-stand-roar 4.3s var(--fx-wait,0s) cubic-bezier(.16,.57,.55,1) infinite;
+}
+@keyframes cam-stand-roar{
+  0%{scale:.36;opacity:0}
+  35%{opacity:calc(.28 + .62 * var(--roar-energy))}
+  100%{scale:calc(1.16 + .52 * var(--roar-energy));opacity:0}
+}
+.cam-bcast-flex .cam-bcast-sidefx i{
+  right:-11%;top:8%;width:61%;height:2px;
+  background:linear-gradient(90deg,transparent 12%,#7deaff21 26%,#c9fefa 70%,transparent 95%);
+  filter:drop-shadow(0 0 8px #73d9ed);transform:rotate(-38deg);
+  animation:cam-steel-trace 5.2s var(--fx-wait,0s) cubic-bezier(.21,.69,.37,.98) infinite;
+}
+@keyframes cam-steel-trace{0%{translate:35px -35px;opacity:0}30%{opacity:.82}85%,100%{translate:-90px 100px;opacity:0}}
+@media(prefers-reduced-motion:reduce){.cam-bcast-sidefx{display:none}.cam-bcast-sidefx i{animation:none!important}}
+
+/* The first take belongs in the scenery, never on the picture. A local
+   documentary photo and a mode-specific cue run below the aperture, Cosmo,
+   scoreboard and labels. No feed resize, opacity change, sound or remount. */
+.cam-bcast-venue,.cam-bcast-take {
+  position:absolute;inset:0;pointer-events:none;overflow:hidden;
+}
+.cam-bcast-venue {
+  background-image:var(--venue-photo);
+  background-position:var(--venue-focus);
+  background-size:cover;
+  opacity:var(--venue-alpha);
+  mask-image:var(--venue-mask);
+  filter:var(--venue-filter);
+}
+.cam-bcast-cougar {
+  --venue-focus: 50% 62%;--venue-alpha:.51;
+  --venue-mask:radial-gradient(ellipse at 10% 85%,#000 3%,#000b 31%,transparent 68%);
+  --venue-filter:grayscale(.52) saturate(1.18) brightness(.76) contrast(1.18);
+}
+.cam-bcast-dance {
+  --venue-focus: 62% 55%;--venue-alpha:.43;
+  --venue-mask:radial-gradient(ellipse at 97% 68%,#000 3%,#000a 24%,transparent 64%);
+  --venue-filter:grayscale(.79) brightness(.74) contrast(1.24);
+}
+.cam-bcast-kiss {
+  --venue-focus: 47% 76%;--venue-alpha:.28;
+  --venue-mask:radial-gradient(ellipse at 50% 67%,transparent 19%,#0006 47%,#000 100%);
+  --venue-filter:grayscale(.89) sepia(.23) brightness(.67);
+}
+.cam-bcast-roar {
+  --venue-focus: 35% 52%;--venue-alpha:.49;
+  --venue-mask:radial-gradient(ellipse at 4% 17%,#000 5%,#000b 29%,transparent 69%);
+  --venue-filter:grayscale(.7) sepia(.23) brightness(.65) contrast(1.3);
+}
+.cam-bcast-flex {
+  --venue-focus: 76% 65%;--venue-alpha:.48;
+  --venue-mask:radial-gradient(ellipse at 100% 14%,#000 6%,#000b 28%,transparent 64%);
+  --venue-filter:grayscale(.83) brightness(.65) contrast(1.26);
+}
+.cam-bcast-atmosphere .cam-bcast-sidefx{z-index:1}
+.cam-bcast-take {z-index:2}
+.cam-bcast-take::before,.cam-bcast-take::after {
+  content:"";position:absolute;opacity:0;pointer-events:none;
+}
+.cam-bcast-credit {font-size:.72em;font-weight:600;letter-spacing:.015em;text-transform:none;color:#d3dfec}
+.cam-bcast-credit a {color:inherit;text-decoration-color:#b1c9e580;text-underline-offset:2px}
+.cam-bcast-compact :is(.cam-bcast-venue,.cam-bcast-take,.cam-bcast-credit){display:none}
+@media(max-width:520px){
+  .cam-bcast-credit{font-size:7px}
+  .cam-bcast-venue{opacity:calc(var(--venue-alpha) * .84)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .cam-bcast:not(.cam-bcast-compact)[data-ready="true"] .cam-bcast-take::before{animation-duration:.72s;animation-timing-function:cubic-bezier(.22,.71,.28,1);animation-fill-mode:both}
+  .cam-bcast-cougar[data-ready="true"] .cam-bcast-take::before{
+    inset:-35% 46% -34% -21%;animation-name:air-crowd-sweep;
+    transform:skewX(-26deg);
+    background:linear-gradient(90deg,transparent 15%,#499bf145 43%,#d4eff8b0 51%,#6bbcff56 57%,transparent 75%);
+  }
+  .cam-bcast-dance[data-ready="true"] .cam-bcast-take::before{
+    inset:-45% -5% -23% 48%;transform-origin:93% 0;animation-name:air-followspot;
+    background:conic-gradient(from 146deg at 93% 0,transparent 0deg,#c89fff85 21deg,#e7f1ffa7 29deg,transparent 43deg);
+    filter:blur(8px);
+  }
+  .cam-bcast-kiss[data-ready="true"] .cam-bcast-take::before{
+    inset:-28%;animation-name:air-portrait-halo;
+    background:radial-gradient(ellipse at 50% 50%,transparent 33%,#ffb2c48f 53%,#e96ca92f 62%,transparent 70%);
+  }
+  .cam-bcast-roar[data-ready="true"] .cam-bcast-take::before{
+    top:-34%;left:-14%;width:67%;aspect-ratio:1;border-radius:50%;animation-name:air-roar-ripple;
+    border:2px solid #ffcf91;box-shadow:0 0 36px 5px #ffb969a3,inset 0 0 38px 6px #fda94776;
+  }
+  .cam-bcast-flex[data-ready="true"] .cam-bcast-take::before{
+    inset:-22% -15% -20% 47%;transform:skewX(-37deg);animation-name:air-flex-glint;
+    background:linear-gradient(90deg,transparent 23%,#74ceee3e 42%,#d7fffcba 50%,#a2efff5c 54%,transparent 60%);
+  }
+}
+@keyframes air-crowd-sweep {0%{translate:-65%;opacity:0}34%{opacity:.83}100%{translate:113%;opacity:0}}
+@keyframes air-followspot {0%{rotate:-22deg;opacity:0}55%{opacity:.83}100%{rotate:21deg;opacity:0}}
+@keyframes air-portrait-halo {0%{scale:.65;opacity:0}43%{opacity:.81}100%{scale:1.12;opacity:0}}
+@keyframes air-roar-ripple {0%{scale:.17;opacity:0}29%{opacity:.8}100%{scale:1.64;opacity:0}}
+@keyframes air-flex-glint {0%{translate:95%;opacity:0}29%{opacity:.94}100%{translate:-68%;opacity:0}}
+/* Frame the atmosphere, not the people. These shallow cutaways separate the
+   broadcast shell from the jumbotron while leaving the camera rectangle intact. */
+@media(min-width:740px) and (min-height:550px) {
+  .byu-cam-frame.cam-bcast:not(.cam-bcast-compact){background:transparent;box-shadow:none}
+  .cam-bcast:not(.cam-bcast-compact) .cam-bcast-atmosphere{background-color:var(--ink)}
+  .cam-bcast-cougar:not(.cam-bcast-compact) .cam-bcast-atmosphere{clip-path:polygon(0 0,100% 0,100% 92%,97% 100%,0 100%)}
+  .cam-bcast-dance:not(.cam-bcast-compact) .cam-bcast-atmosphere{clip-path:polygon(0 0,96% 0,100% 12%,100% 100%,2% 100%,0 94%)}
+  .cam-bcast-kiss:not(.cam-bcast-compact) .cam-bcast-atmosphere{border-radius:45% 45% 3% 3% / 4% 4% 4% 4%}
+  .cam-bcast-roar:not(.cam-bcast-compact) .cam-bcast-atmosphere{clip-path:polygon(1.8% 0,100% 0,100% 100%,0 100%,0 10%)}
+  .cam-bcast-flex:not(.cam-bcast-compact) .cam-bcast-atmosphere{clip-path:polygon(0 0,100% 0,100% 92%,97% 100%,0 100%)}
 }

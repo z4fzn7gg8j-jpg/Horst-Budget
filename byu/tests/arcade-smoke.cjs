@@ -147,22 +147,23 @@ async function main(browser, engine){
  assert.equal(await projector.getByText('GhostRound').count(),0);
  const host=await ipad.newPage();
  await host.goto(base+'/byu/?view=control');
- const gameButton=host.getByRole('button',{name:/Back to the game/i}), timeoutButton=host.getByRole('button',{name:/TV timeout/i});
+ await host.getByText('Game Modes',{exact:true}).click();
+ const gameButton=host.getByRole('button',{name:'Kickoff',exact:true});
  await gameButton.tap();
  await projector.locator('#spectatorGame').waitFor({state:'detached'});
  await projector.locator('#scene').getByText('RISE & SHOUT',{exact:true}).waitFor();
  await projector.locator('.joinQR').waitFor({state:'hidden'});
  const seconds=Number((await guest.locator('#gameScore span').last().textContent()).replace('s',''));
  await guest.waitForFunction(before=>Number(document.querySelector('#gameScore span:last-child')?.textContent?.replace('s',''))<=before-2,seconds);
- assert.equal(await projector.locator('#spectatorGame').count(),0,'guest snapshots must not interrupt Back to the game');
+ assert.equal(await projector.locator('#spectatorGame').count(),0,'guest snapshots must not interrupt Kickoff');
  assert.equal(await guest.locator('#board').count(),1,'quiet TV must not close gameplay on the phone');
- await timeoutButton.tap();
+ await host.evaluate(()=>ByuDirector.cue('scoreboard'));
  await projector.getByText(/END ZONE DASH • CougarTest/).waitFor({timeout:9000});
  await projector.locator('#spectatorGame').waitFor();
  const tvSeconds=await projector.locator('#spectatorInfo').textContent();
  assert.match(tvSeconds,/^SCORE /);
  assert.ok(Number(tvSeconds.match(/(\d+)s$/)[1])<=seconds-1,'TV resumed a current snapshot, not a stale game');
- assert.deepEqual(cloud.slice(-2).map(x=>[x.payload.action,x.payload.key??null,x.payload.value]),[['normal',null,true],['cue','scoreboard',true]]);
+ assert.deepEqual(cloud.slice(-2).map(x=>[x.payload.action,x.payload.key??null,x.payload.value]),[['cue','kickoff',true],['cue','scoreboard',undefined]]);
  await save(projector,'arcade-tv-after-timeout');
  await guest.locator('#arcadeExit').click();
  await projector.locator('#spectatorGame').waitFor({state:'detached'});
@@ -176,7 +177,7 @@ async function main(browser, engine){
  await tabletGuest.getByRole('button',{name:'End Zone Dash',exact:true}).tap();
  await tabletGuest.locator('#gameScore').getByText('SCORE').waitFor();
  assert.equal(await projector.locator('#spectatorGame').count(),0,'new iPad round stays off the TV during the live game');
- await timeoutButton.tap();
+ await host.evaluate(()=>ByuDirector.cue('scoreboard'));
  await projector.getByText(/END ZONE DASH • TabletCoug/).waitFor({timeout:9000});
  await projector.locator('#spectatorGame').waitFor();
  await tabletGuest.locator('#arcadeExit').tap();
@@ -187,7 +188,7 @@ async function main(browser, engine){
  await guest.locator('#arcadeExit').click();
  assert.deepEqual(errors,[]);
  await phone.close();await tv.close();await ipad.close();
- console.log(engine+': passed phone practice (all 3), isolated iPad practice, mocked guest-to-projector live snapshots (all 3), final and retry, leaderboard retry, stale history ignored, loss/reconnect/reload with direct channel blocked, keyboard Escape, phone and iPad gameplay during Back to the Game and TV Timeout, no live network');
+ console.log(engine+': passed phone practice (all 3), isolated iPad practice, mocked guest-to-projector live snapshots (all 3), final and retry, leaderboard retry, stale history ignored, loss/reconnect/reload with direct channel blocked, keyboard Escape, phone and iPad gameplay during Kickoff and Scoreboard, no live network');
 }
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--no-sandbox']});

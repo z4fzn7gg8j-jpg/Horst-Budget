@@ -53,10 +53,33 @@ async function main(){
    await page.locator('#arcadeExit').tap();
    await page.getByRole('heading',{name:'Cosmo Arcade'}).waitFor();
   }
+  await page.evaluate(()=>{
+   const draw=ByuArcadeArt.draw;
+   ByuArcadeArt.draw=(c,s,...args)=>{
+    if(s.mode==='snake')window.testTail={body:s.body,tick:s.tick};
+    return draw(c,s,...args);
+   };
+  });
+  await page.getByRole('button',{name:'Cougar Tail Chase',exact:true}).tap();
+  async function reach(x,y){
+   for(let i=0;i<220;i++){
+    if(await page.evaluate(([x,y])=>window.testTail?.body[0].join()===x+','+y,[x,y]))return;
+    await page.clock.runFor(37);
+   }
+   throw new Error('Did not reach tail location '+x+','+y+'; state='+JSON.stringify(await page.evaluate(()=>window.testTail)));
+  }
+  await reach(24,7);await page.locator('[data-game="up"]').tap();
+  await reach(24,3);await page.locator('[data-game="left"]').tap();
+  await reach(10,3);await page.locator('[data-game="down"]').tap();
+  await reach(10,7);await page.locator('[data-game="left"]').tap();
+  await reach(31,7);
+  assert.equal(await page.evaluate(()=>window.testTail.body[1].join()),'0,7','played through a real active sideline tunnel');
+  if(process.env.ARCADE_TUNNEL_SHOT)await page.screenshot({path:process.env.ARCADE_TUNNEL_SHOT});
+  await page.locator('#arcadeExit').tap();
   assert.equal(apiCalls,0,'ranked relay untouched by local practice or rematches');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.deepEqual(errors,[]);
-  console.log('PASS: all three instant local rematches, seeded course, personal-best comparison, phone touch layout, and zero relay calls.');
+  console.log('PASS: all three instant local rematches, seeded course, personal-best comparison, touch layout, actual sideline tunnel crossing, and zero relay calls.');
  }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

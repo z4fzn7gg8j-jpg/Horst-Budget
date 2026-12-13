@@ -127,3 +127,14 @@
 .coach-reel p {flex:none;font-size:clamp(11px,1.2vw,17px);text-align:center;margin:0;color:#dcedff;}
 .coach-reel a {color:#d1e5ff;text-underline-offset:.2em;}
 @media (orientation:portrait){.coach-reel iframe{height:min(41vh,82%);}}
+
+/* Compact source player: no replay picture, no split-stage resizing. */
+#screen .touchdown-radio-player{
+ position:absolute;z-index:11;right:clamp(10px,2vw,36px);bottom:clamp(9px,2vh,22px);
+ width:min(306px,calc(100% - 24px));height:82px;border:0;
+ border-radius:4px;opacity:.93;box-shadow:0 4px 20px #01061166;
+}
+@media(max-width:540px){#screen .touchdown-radio-player{width:min(270px,calc(100% - 22px));bottom:10px}}
+/* The credited source player supplies its own player photography. */
+#screen .touchdown-radio-artwork{width:clamp(158px,23vw,315px);height:clamp(158px,23vw,315px);bottom:clamp(32px,7vh,96px);right:clamp(14px,4vw,64px)}
+@media(orientation:portrait){#screen .touchdown-radio-artwork{height:clamp(146px,40vw,230px);width:clamp(146px,40vw,230px);bottom:10px;right:12px}}

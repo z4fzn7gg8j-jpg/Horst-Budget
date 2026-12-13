@@ -5,8 +5,8 @@
   const titles = { run: 'Cosmo Run', dash: 'End Zone Dash', snake: 'Cougar Tail Chase' };
   const copy = {
     run: ['01 / SOUTH TUNNEL', 'Single hurdles build into doubles and fast, staggered runs. Clear each hurdle to bank 10 points.'],
-    dash: ['02 / GOAL LINE', 'Cut through the defense before defenders start tracking you. Save your recharge sprint for a gap.'],
-    snake: ['03 / TRAINING GRID', 'Collect footballs, avoid your own trail, and clear amber pockets before they turn red.']
+    dash: ['02 / GOAL LINE', 'Read the defensive front. Gold arcs mark rushers tracking you. Save your sprint for a real gap.'],
+    snake: ['03 / TRAINING GRID', 'Collect footballs and dodge red pockets. Green sideline tunnels take you across the court.']
   };
   const keyboard = {run:'Keyboard: Space or Up Arrow to jump.',dash:'Keyboard: arrow keys to steer; Space to sprint.',snake:'Keyboard: arrow keys to turn.'};
   const arrows = { up: ['↑', 'Up'], down: ['↓', 'Down'], left: ['←', 'Left'], right: ['→', 'Right'] };
@@ -193,7 +193,7 @@
         if(rules.inside(hazard,food)&&body.length<430)food=rules.tailFood(body,tick,random);
         moveAt = tick + Math.max(3, 7 - Math.floor(score / 3) - Math.floor(tick / 700));
         direction = turns.shift() || direction;
-        const head = [body[0][0] + direction[0], body[0][1] + direction[1]];
+        const head = rules.tailStep(body[0],direction,tick);
         const eat = head[0] === food[0] && head[1] === food[1];
         if (head[0] < 0 || head[0] >= 32 || head[1] < 0 || head[1] >= 14 ||
           body.slice(0, eat ? body.length : -1).some(p => p[0] === head[0] && p[1] === head[1]) || (hazard?.danger && rules.inside(hazard,head))) { finish(); return; }

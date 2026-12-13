@@ -26,8 +26,28 @@ The opt-in `stadium-celebration-sound-pack.json` contains the six edits and two 
 - `third-down-roar.mp3`: a short new edit of Work With Sounds / Torsten Nilsson's crowd recording above, under CC BY 4.0; not the ROC.
 - Recreate these three edits with `byu/tools/render-stadium-traditions.py`. The timing in the Y-Clap edit follows the website's separate visual prompts; playback is opt-in, never tied to the idle billboard.
 
+## Cosmo Run
+- `cosmo-run-supplied.png`: provided by Sean Horst for his development review. Copyright and trademark remain with their respective owners; public reuse permission is not verified. The source is unmodified. `cosmo-run-mask.svg` hides only the paper and negative space in the app.
+
 ## Touchdown crowd mix
 `touchdown-crowd-mix.mp3` combines the original percussion scoring boom with the licensed football crowd recordings credited above. The crowd is a real recording, not from LaVell Edwards Stadium. No narration, synthetic speech, or copied broadcast audio. This mix retains CC BY-SA 3.0.
 
-## Cosmo Run
-The navy #00 pointing Cosmo illustration was supplied by the site owner for use in Cosmo Run. The original illustration is unchanged; a vector mask hides the paper background. BYU marks belong to their respective owners. Horst Family Stadium is an unofficial fan project and is not endorsed by BYU.
+## Extended default celebration sound beds
+The `*-bed.mp3` edits use the credited in-app stadium impacts and effects plus continuous crowd from the same [Torsten Nilsson / Work With Sounds match recording](https://commons.wikimedia.org/wiki/File:WWS_FootballAustriavs.Sweden.ogg). These are approximately 10-second mixes with crowd that actually continues, not padded silence. No voice cloning, broadcasts, or claim that the crowd is from LaVell Edwards Stadium. The source editions retain their licenses: scoring-boom derivatives are CC BY-SA 3.0; other crowd-only and impact editions are CC BY 4.0. Rebuild with `byu/tools/render-celebration-beds.py`.
+
+## Playoff theme
+`cfp-2026-lockup.svg` is the unchanged College Football Playoff logo from [the 2026 SVG file on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:College_Football_Playoff_Logo_(2026_Update).svg), which classifies the graphic as a public-domain text logo and notes trademark rights separately. [CFP announced this refreshed mark in April 2026](https://collegefootballplayoff.com/news/2026/4/14/brand). The surrounding “Family Watch Party” badge is original. Horst Family Stadium is an unofficial fan project, not sponsored by or affiliated with the CFP.
+
+The active playoff artwork is supplied by the website owner: `IMG_0869.jpeg` (pregame and celebration lockup), `IMG_0870.jpg` (emblem-only crop for solo Fan Cams), and `IMG_0871.jpeg` (House Lights alternate). Original image files are intact; crops and background knockout are display-only. A trademark remains the property of its owner; no official affiliation is represented.
+
+### House Lights archival photography
+- `band-at-lavell.webp` — [BYU Cougar Marching Band at BYU–Texas, Sept. 7, 2013](https://commons.wikimedia.org/wiki/File:BYU_Marching_Band,_BYU_Cougars_40,_University_of_Texas_Longhorns_21,_Lavell_Edwards_Stadium,_Provo,_Utah_(38)_(9697054489).jpg) by Ken Lund, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/). Resized and re-encoded; cropped and graded by the page.
+- `cougars-take-the-field.webp` — [BYU Cougars Entering Field at BYU–Texas, Sept. 7, 2013](https://commons.wikimedia.org/wiki/File:BYU_Cougars_Entering_Field,_BYU_Cougars_40,_University_of_Texas_Longhorns_21,_Lavell_Edwards_Stadium,_Provo,_Utah_(4)_(9696952047).jpg) by Ken Lund, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/). Resized and re-encoded; cropped and graded by the page.
+- The separate stadium crowd bed is not a recording from the event shown above.
+
+### Touchdown radio calls
+- [BYU Football | Baylor | Radio Edit (Sept. 10, 2022)](https://www.youtube.com/watch?v=Icd83RPhMQk), BYU Cougars. Play-by-play by Greg Wrubell. Touchdown uses the publisher's standard YouTube embed, limited to the Chase Roberts catch (0:19–0:28) or Jaren Hall's double-pass touchdown (0:39–0:48) from the source player's transcript. No audio or video copy is stored. The live-cue crowd bed and standby archive photo remain independent of the embed.
+
+Touchdown now defaults to audio-only via official BYU Sports Network uploads [Bear Bachmeier](https://soundcloud.com/user-430253259/bear-bachmeier-22-yard) and [LJ Martin](https://soundcloud.com/user-430253259/lj-martin-touchdown). The service's visible compact SoundCloud widget plays a short excerpt; no media is copied or re-hosted. The earlier Baylor YouTube cuts are not in the default rotation.
+
+Named calls retain the broadcaster attribution and use [Bear Bachmeier](https://soundcloud.com/user-430253259/bear-bachmeier-22-yard), [LJ Martin](https://soundcloud.com/user-430253259/lj-martin-touchdown), [Legend Glasker](https://soundcloud.com/user-430253259/legend-glasker-77-yard), and [Tommy Prassas](https://soundcloud.com/user-430253259/tommy-prassas-pick-6). The No. 4 action photograph remains in the LJ Martin audio widget as the broadcaster's original track art; it is not copied. The Faletau Satuala package uses its matching name and jersey number with the independent crowd bed until a native-audio call can be verified.

@@ -7,6 +7,15 @@ const themes={
  'Cougar Flex Cam':{key:'flex',title:'FLEX CAM',tag:'SHOW YOUR STRENGTH',segment:'05 / SIDELINE FEATURE',lead:'FLEX',end:'CAM',photo:'IMG_0819.webp',size:[900,506],crop:[282,57,515,449],outline:'285,80 299,68 314,64 334,62 350,65 361,81 356,105 343,117 357,149 379,187 403,218 430,236 461,247 472,225 471,209 483,188 489,168 505,158 522,149 539,125 568,109 600,103 626,97 644,100 652,113 651,134 640,151 646,178 639,204 655,226 677,240 706,243 722,266 732,295 752,318 773,341 790,369 797,399 792,426 783,441 780,477 765,506 493,506 477,471 467,423 459,382 444,349 414,325 388,296 365,266 346,231 332,198 317,161 310,134 295,117 284,101'}
 };
 
+// Existing licensed archive photos, kept independent of the live picture.
+const venues = {
+  cougar: ['stadium-wasatch.webp','Pastelitodepapa','BYU_Football_Stadium.jpg','by/4.0'],
+  dance: ['marching-band.webp','Ben P L','BYU_Marching_Band_half-time_(46029545984).jpg','by-sa/2.0'],
+  kiss: ['halftime-cheer.webp','Ben P L','BYU_cheerleaders_half-time_(31812890057).jpg','by-sa/2.0'],
+  roar: ['game-day-crowd.webp','Aehlert95','BYU_Stadium_on_Game_Day.jpg','by-sa/4.0'],
+  flex: ['kstate-defense.webp','Ken Lund','BYU_vs._Kansas_State_(54011654112).jpg','by-sa/2.0']
+};
+
 function el(tag, cls, text) {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
@@ -47,6 +56,42 @@ function mascot(theme) {
   return art;
 }
 
+// Position the photo against the actual aperture edge, not a guessed video
+// ratio. The subject can cross the border, but only within its outer rail.
+function setPopout(wrap,stage,hero,title,theme) {
+  const side=['kiss','dance','flex'].includes(theme.key)?'right':'left';
+  const update=()=>{
+    const box=wrap.getBoundingClientRect(), feed=stage.getBoundingClientRect(), text=title.getBoundingClientRect();
+    const room=side==='left'?feed.left-box.left:box.right-feed.right;
+    if(wrap.classList.contains('cam-bcast-compact')||box.width<255||room<31||feed.height<62){
+      delete wrap.dataset.popout;return;
+    }
+    const peek=Math.min(34,Math.max(3,feed.width*.074));
+    const lower=['flex','roar'].includes(theme.key);
+    const minTop=lower?Math.max(box.top+3,feed.top-10):Math.max(box.top+4,text.bottom+3,feed.top-10);
+    const maxBottom=lower?Math.min(text.top+3,feed.bottom+8):Math.min(box.bottom-2,feed.bottom+15);
+    const maxHeight=maxBottom-minTop;
+    const ratio=theme.crop[2]/theme.crop[3];
+    const width=Math.floor(Math.min(350,box.width*.48,room+peek-4,maxHeight*ratio));
+    if(width<25){delete wrap.dataset.popout;return;}
+    const height=width/ratio, cross=Math.min(peek,width*.24);
+    const left=side==='left'?feed.left+cross-width:feed.right-cross;
+    const y=maxBottom-height;
+    wrap.dataset.popout=side;
+    hero.style.setProperty('--mascot-left',left-box.left+'px');
+    hero.style.setProperty('--mascot-top',y-box.top+'px');
+    hero.style.setProperty('--mascot-width',width+'px');
+    hero.style.setProperty('--mascot-height',height+'px');
+  };
+  const observer=new ResizeObserver(update);
+  for(const target of [wrap,stage,title])observer.observe(target);
+  const classes=new MutationObserver(update);
+  classes.observe(wrap,{attributes:true,attributeFilter:['class','data-portrait']});
+  // Weakly held DOM observer targets are released when the tile leaves.
+  wrap.refreshPopout=update;
+  update();
+}
+
 function fit(media, wrap) {
   const video = media.tagName === 'VIDEO';
   const sync = () => {
@@ -59,6 +104,7 @@ function fit(media, wrap) {
     const tracks = video ? media.srcObject?.getVideoTracks?.() : null;
     const liveTrack = !tracks || tracks.some(track => track.readyState === 'live' && !track.muted);
     wrap.dataset.ready = String(Boolean(w > 0 && h > 0 && (!video || (media.readyState >= 2 && liveTrack))));
+    wrap.refreshPopout?.();
   };
   for (const event of ['loadedmetadata','loadeddata','resize','load','playing','waiting','emptied','ended','error']) {
     media.addEventListener(event, sync);
@@ -117,6 +163,14 @@ function frame(media, kind, compact = false) {
   hero.append(mascot(theme));
   const atmosphere = el('div','cam-bcast-atmosphere');
   atmosphere.setAttribute('aria-hidden','true');
+  const [plate,credit,source,license] = venues[theme.key];
+  const venue=el('div','cam-bcast-venue');
+  venue.style.setProperty('--venue-photo','url("/byu/assets/pressbox/' + plate + '")');
+  const take=el('div','cam-bcast-take');
+  atmosphere.append(venue,take);
+  const effects=el('div','cam-bcast-sidefx');
+  effects.append(el('i',''),el('i',''),el('i',''));
+  atmosphere.append(effects);
   if (theme.key === 'kiss') {
     const rose = svg('svg',{viewBox:'0 0 120 170',class:'cam-bcast-rose',focusable:'false'});
     rose.append(svg('path',{d:'M62 156 C55 118 69 105 60 72 M62 117 C41 119 22 111 17 92 C33 90 47 98 57 110 M60 102 C76 84 91 83 103 91 C92 107 78 114 64 112 M60 73 C45 74 30 58 32 43 C34 29 46 24 60 31 C72 18 88 26 91 40 C96 53 78 72 60 73 Z M33 42 C47 35 56 43 59 52 C64 39 80 34 89 41 M43 62 C57 55 71 58 79 64',fill:'none',stroke:'currentColor','stroke-width':1.8,'stroke-linecap':'round','stroke-linejoin':'round'}));
@@ -126,11 +180,25 @@ function frame(media, kind, compact = false) {
   const light = el('i','cam-bcast-tally');
   light.setAttribute('aria-hidden','true');
   status.append(light,el('span','cam-bcast-on',media.id==='cam'?'PREVIEW':'ON AIR'),el('span','cam-bcast-off','STANDBY'));
+  const lens=el('div','cam-bcast-lens');
+  lens.setAttribute('aria-hidden','true');
+  const playoff=window.ByuHouseIntro?.playoffBadge('cam');
+  if(playoff)status.append(playoff);
+  const caption = el('div','cam-bcast-credit');
+  const author = el('a','',credit);
+  author.href='https://commons.wikimedia.org/wiki/File:' + source;
+  author.setAttribute('aria-label','Stage photo by ' + credit + ' (original photo)');
+  const terms=el('a','',license.startsWith('by-sa')?'CC BY-SA '+license.split('/')[1]:'CC BY 4.0');
+  terms.href='https://creativecommons.org/licenses/' + license + '/';
+  for (const link of [author,terms]) { link.target='_blank'; link.rel='noopener noreferrer'; }
+  caption.append(author,' · ',terms);
+  status.append(caption);
   const waiting = el('div','cam-bcast-waiting',media.id==='cam'?'CAMERA OFF':'WAITING FOR LIVE PICTURE');
   const parent = media.parentNode;
   parent.insertBefore(wrap, media);
-  stage.append(media, waiting);
+  stage.append(media,lens,waiting);
   wrap.append(atmosphere, stage, hero, title, status);
+  setPopout(wrap,stage,hero,title,theme);
   fit(media,wrap);
   return wrap;
 }
