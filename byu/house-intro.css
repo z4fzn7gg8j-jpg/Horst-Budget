@@ -1,0 +1,53 @@
+.house-intro {position:absolute;inset:0;overflow:hidden;isolation:isolate;z-index:18;pointer-events:none;background:#020711;color:#fff;}
+.house-shot {transition:opacity .55s ease-out;opacity:0;position:absolute;inset:0;overflow:hidden;}
+.house-shot.on {opacity:1;}
+.house-shot img {width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:50% 56%;}
+.house-shot.on img {animation:house-dolly 4.6s ease-out both;}
+.house-shot:after {content:"";position:absolute;inset:0;background:linear-gradient(0deg,#030817ef 1%,#070d1c2b 74%),linear-gradient(90deg,#030817a6 0%,transparent 80%);}
+.house-words {position:absolute;z-index:2;bottom:18%;left:max(7vw,22px);right:max(7vw,22px);filter:drop-shadow(0 10px 27px #020614);}
+.house-shot.on .house-words {animation:house-land .55s cubic-bezier(.22,.75,.29,1) both;}
+.house-kicker {display:inline-block;margin:0 0 13px;padding:5px 0;border-top:2px solid #a8caff;color:#d2e3ff;font-size:clamp(10px,1.55vw,22px);letter-spacing:.23em;font-weight:800;}
+.house-title {margin:0;text-transform:uppercase;text-wrap:balance;font-family:system-ui,sans-serif;font-weight:950;font-stretch:condensed;font-style:italic;font-size:clamp(41px,8.5vw,155px);line-height:.84;letter-spacing:-.075em;}
+.house-credit {position:absolute;z-index:2;bottom:5%;right:6%;font-size:clamp(9px,1vw,16px);color:#e0eaff;text-shadow:0 1px 7px #000;}
+.house-shot-1 .house-words {left:auto;right:max(7vw,22px);max-width:min(88%,1160px);text-align:right;}
+.house-shot-1 img {object-position:50% 65%;}
+.house-shot-1:after {background:linear-gradient(0deg,#030817ed 0%,#0913242e 92%),linear-gradient(270deg,#0308179e,transparent 73%);}
+.house-shot-2 img {object-position:center;}
+.house-shot-2 .house-words {text-align:center;bottom:32%;}
+.house-shot-2 .house-title {font-size:clamp(49px,11vw,200px);text-shadow:0 4px #122749,0 5px 28px #000;}
+@keyframes house-land {from{opacity:0;transform:translateY(22px) skewY(-1deg)}to{opacity:1;transform:none}}
+@keyframes house-dolly {from{transform:scale(1.045)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){
+  .house-shot{transition:none}
+  .house-shot.on img,.house-shot.on .house-words{animation:none}
+}
+
+/* Postseason palette: glass-blue night, warm metallic headline, no official marks. */
+#screen .mode-stage.playoff-marquee {
+  background:linear-gradient(115deg,#071b5aeb,#123d9c8f 52%,#050d3252 74%,#070d2be0),linear-gradient(0deg,#071024f2,transparent 71%);
+  align-items:flex-start;text-align:left;padding:clamp(22px,7vw,105px);
+}
+#screen .playoff-marquee .eyebrow,
+#screen .playoff-marquee .sub,
+.house-shot-2 .house-kicker {color:#f5d781;}
+#screen .playoff-marquee h1 {
+  margin:.11em 0 0;
+  max-width:min(12ch,100%);
+  text-wrap:balance;
+  line-height:.86;
+  letter-spacing:-.075em;
+  font-style:italic;
+  font-weight:950;
+  font-size:clamp(45px,10vw,177px);
+  color:#ffeab3;
+  text-shadow:0 .032em #896224,0 .06em #081333,0 12px 34px #06132e;
+}
+.playoff-masthead {
+  width:max-content;max-width:100%;color:#fff5d6;
+  font-size:clamp(9px,1.4vw,19px);letter-spacing:.26em;
+  padding:.4em 0;border-top:3px solid #efca6c;text-transform:uppercase;
+}
+#screen .playoff-marquee .mode-dots i.on {background:#f7d671}
+.house-shot-2:after {background:linear-gradient(0deg,#061542f2 0%,#0a2d9067 61%,#111e5370 100%);}
+.house-shot-2 .house-kicker {border-color:#f5d781}
+.house-shot-2 .house-title {color:#ffeab3;text-shadow:0 .029em #9a702b,0 .06em #102052,0 12px 42px #020917;}

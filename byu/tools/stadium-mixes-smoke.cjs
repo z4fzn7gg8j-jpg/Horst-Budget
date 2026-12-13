@@ -1,0 +1,78 @@
+/* Loopback only. Fake player transport, real local crowd beds, generated WAV as a clip fixture. */
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.REVIEW_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
+ try{
+ const ctx=await browser.newContext({viewport:{width:1600,height:900}});
+ const errors=[];
+ ctx.on('page',page=>page.on('pageerror',e=>errors.push(e.message)));
+ await ctx.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+ await ctx.addInitScript(()=>{
+   window.__players=[];window.__yt=[];
+   const Native=window.Audio;
+   window.Audio=function(...args){const a=new Native(...args);__players.push(a);return a};
+   window.YT={Player:function(iframe,{events}){
+     const log={url:iframe.src,muted:false,playing:false};
+     __yt.push(log);
+     this.setVolume=()=>{};
+     this.getVolume=()=>100;
+     this.mute=()=>log.muted=true;
+     this.unMute=()=>log.muted=false;
+     this.isMuted=()=>log.muted;
+     this.destroy=()=>log.playing=false;
+     this.playVideo=()=>{log.playing=true;events.onStateChange({data:1,target:this})};
+     setTimeout(()=>events.onReady({target:this}),5);
+   }};
+ });
+ const host=await ctx.newPage(),tv=await ctx.newPage();
+ await Promise.all([host.goto('http://127.0.0.1:8742/byu/'),tv.goto('http://127.0.0.1:8742/byu/projector/')]);
+ await tv.evaluate(async()=>{
+   const rate=8000,count=rate*2,buf=new ArrayBuffer(44+2*count),v=new DataView(buf);
+   for(const [at,s] of [[0,'RIFF'],[8,'WAVE'],[12,'fmt '],[36,'data']])for(let i=0;i<s.length;i++)v.setUint8(at+i,s.charCodeAt(i));
+   v.setUint32(4,36+count*2,true);v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);v.setUint32(40,count*2,true);
+   for(let i=0;i<count;i++)v.setInt16(44+i*2,Math.round(1300*Math.sin(2*Math.PI*330*i/rate)),true);
+   await ByuMedia.saveAudio('custommixvoice0001',new Blob([buf],{type:'audio/wav'}));
+ });
+ assert.equal(await tv.evaluate(()=>__players.filter(a=>!a.paused).length),0);
+ const orig=await host.evaluate(()=>ByuCueSettings.get('sack'));
+ await host.evaluate(()=>localStorage.setItem('byu-stadium-mix-assignments-v1',JSON.stringify({sack:'custommixvoice0001'})));
+ await host.getByRole('button',{name:'Sack • Stadium mix',exact:true}).click();
+ await tv.waitForFunction(()=>__players.some(p=>p.src.includes('third-down-roar.mp3')&&!p.paused&&p.volume===.64));
+ await tv.waitForFunction(()=>__players.some(p=>p.src.startsWith('blob:')&&!p.paused)&&__players.some(p=>p.src.includes('third-down-roar.mp3')&&p.volume===.18));
+ await tv.waitForFunction(()=>__players.some(p=>p.src.startsWith('blob:')&&p.ended)&&__players.some(p=>p.src.includes('third-down-roar.mp3')&&p.volume===.64));
+ assert.deepEqual(await host.evaluate(()=>ByuCueSettings.get('sack')),orig);
+ assert.equal(await tv.locator('.coach-reel').count(),0,'assigned local voice wins over the reel');
+ await host.evaluate(()=>localStorage.removeItem('byu-stadium-mix-assignments-v1'));
+ await host.getByRole('button',{name:'Sack • Stadium mix',exact:true}).click();
+ const reel=tv.locator('.coach-reel iframe');
+ await reel.waitFor();
+ const source=new URL(await reel.getAttribute('src'));
+ assert.equal(source.origin,'https://www.facebook.com');
+ assert.equal(source.pathname,'/plugins/video.php');
+ assert.equal(source.searchParams.get('href'),'https://www.facebook.com/reel/946787274568073/');
+ const art=await tv.locator('#scene').boundingBox(), player=await reel.boundingBox();
+ assert.ok(player.width>150&&player.height>250&&art.x+art.width<=player.x+2,'portrait reel beside sack graphic');
+ await host.getByRole('button',{name:'Back to the game'}).click();
+ await reel.waitFor({state:'detached'});
+
+ await host.getByRole('button',{name:'Touchdown • Stadium mix',exact:true}).click();
+ await tv.waitForFunction(()=>__yt.at(-1)?.playing&&__yt.at(-1)?.muted&&__players.some(p=>p.src.includes('end-zone-roar.mp3')&&!p.paused));
+ await tv.waitForFunction(()=>__yt.at(-1)?.playing&&!__yt.at(-1)?.muted&&__yt.at(-1)?.url.includes('2saVBNQgNUM'),{},{timeout:15000});
+ assert.equal(await tv.evaluate(()=>new URL(__yt.at(-1).url).searchParams.get('start')),'82');
+ assert.equal(await tv.locator('.br-stage').count(),1);
+ await host.getByRole('button',{name:'Back to the game'}).click();
+ await tv.waitForFunction(()=>__players.every(p=>p.paused)&&__yt.every(p=>!p.playing));
+ await host.getByRole('button',{name:'Field Goal • Stadium mix',exact:true}).click();
+ await tv.waitForFunction(()=>__players.some(p=>p.src.includes('scoring-boom.mp3')&&!p.paused)&&__players.some(p=>p.src.includes('uprights-cheer.mp3')&&!p.paused));
+ assert.equal(await tv.locator('.br-stage').count(),1);
+ await host.getByRole('button',{name:'Back to the game'}).click();
+ await tv.waitForFunction(()=>__players.every(p=>p.paused));
+ await host.getByRole('button',{name:'Crowd Timeout',exact:true}).click();
+ await tv.waitForFunction(()=>__yt.at(-1)?.playing&&!__yt.at(-1)?.muted&&__yt.at(-1)?.url.includes('lyy7hgRYpc4'));
+ await host.getByRole('button',{name:/^TV timeout/i}).click();
+ await tv.waitForFunction(()=>__yt.every(p=>!p.playing));
+ assert.deepEqual(errors,[]);
+ console.log('PASS: effects→voice duck→crowd recovery, touchdown replay with local mix, audible Crowd Timeout, separate silent TV Timeout, no TV broadcast control.');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

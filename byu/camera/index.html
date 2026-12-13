@@ -1,1 +1,14 @@
-<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../?view=camera"><a href="../?view=camera">Open camera</a>
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Fan Cam | Horst Family Stadium</title>
+<script>
+const cameraPage = new URL('../', location.href);
+cameraPage.search = location.search;
+cameraPage.searchParams.set('view','camera');
+cameraPage.hash = location.hash;
+location.replace(cameraPage.href);
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=../?view=camera"></noscript>
+<a href="../?view=camera">Open Fan Cam</a>
+</html>

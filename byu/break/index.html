@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Call the Drive | Horst Family Stadium</title>
+<link rel="stylesheet" href="break.css">
+<script src="break.js" defer></script>
+</head><body>
+<header><a href="/byu/join/">← Guest entrance</a><span>HORST FAMILY STADIUM</span></header>
+<main>
+  <div class="intro"><p class="kicker">THE COMMERCIAL BREAK / PLAY CALLER</p><h1>CALL THE<br>DRIVE.</h1><p>One short drive. You have the headset.</p></div>
+  <section id="lobby">
+    <p>Pick the play for four different looks. No sound, no login, no waiting for the jumbotron. Pass the phone after your drive or compare scores with family on a call.</p>
+    <button type="button" id="start">Start a drive</button>
+    <p id="best"></p>
+  </section>
+  <section id="game" hidden>
+    <p class="kicker" id="progress"></p>
+    <h2 id="situation" tabindex="-1"></h2>
+    <p id="description"></p>
+    <div id="options"></div>
+    <p id="comment" role="status"></p>
+    <div class="actions"><button type="button" id="next" hidden>Next snap →</button><button type="button" id="exit" class="secondary">Back to the game</button></div>
+  </section>
+  <section id="finish" hidden>
+    <h2 id="result" tabindex="-1"></h2><p id="judgment"></p>
+    <div class="actions"><button type="button" id="again">Hand off the headset ↻</button><button type="button" id="copy" class="secondary">Copy result</button></div>
+    <p id="shareStatus" role="status"></p>
+    <p><a href="/byu/join/">Back to the guest entrance</a></p>
+  </section>
+</main></body></html>

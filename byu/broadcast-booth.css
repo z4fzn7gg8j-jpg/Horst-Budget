@@ -1,0 +1,129 @@
+/* Host/guest only: the jumbotron, camera and game styles own their surfaces. */
+:root { --booth-ink:#070e19; --booth-paper:#eef4ff; --booth-muted:#b3c3da; --booth-accent:#89bcff; }
+#app:has(.live-console) > header, #app:has(.guestHero) > header, #app:has(.archive-shell) > header {
+  background:#080f1a; border:0; box-shadow:inset 0 -1px #9dc8ff25; padding:14px max(4%,env(safe-area-inset-left));
+}
+#app:has(.live-console) > header img, #app:has(.guestHero) > header img { width:47px; height:31px; }
+#app:has(.live-console) > header strong, #app:has(.guestHero) > header strong { font-size:12px; letter-spacing:.18em; }
+.live-console { max-width:1140px; padding:0 4% 44px; color:var(--booth-paper); }
+.live-console:before { content:""; position:fixed; inset:0; z-index:-1; background:var(--booth-ink); }
+.live-console .console-head { position:relative; isolation:isolate; border:0; min-height:184px; padding:38px clamp(18px,4vw,48px) 26px; align-items:end; }
+.live-console .console-head:before {
+  content:""; position:absolute; z-index:-1; inset:0 -4vw;
+  background:linear-gradient(90deg,#070e19 0%,#070e19de 32%,#070e1940 76%),linear-gradient(0deg,#070e19,transparent 66%),url('/byu/assets/pressbox/tunnel-at-dusk.webp') center 59%/cover;
+}
+.live-console .console-head h2 {font-size:clamp(42px,6vw,85px);font-style:italic;line-height:.96;letter-spacing:-.07em;margin:8px 0 4px;}
+.live-console .console-head .eyebrow, .guestHero .eyebrow, .archive-shell .eyebrow {color:#a6ceff;letter-spacing:.24em;font-size:11px;}
+.live-console .status {color:var(--booth-muted);overflow-wrap:anywhere}
+.live-console .console-section {margin:20px 0 24px;}
+.live-console .section-head {min-height:48px;}
+.live-console .console-section h3 {font-size:18px; letter-spacing:.015em; color:var(--booth-paper);}
+.live-console .live-cues {grid-template-columns:repeat(auto-fit,minmax(162px,1fr));gap:9px}
+.live-console .live-cues button {
+  position:relative; overflow:hidden; min-height:86px; border:0; border-radius:5px; text-align:left; padding:12px 13px;
+  background:linear-gradient(82deg,#0b1e3b 0%,#0b1e3bdf 44%,#0b1e3b56 100%),var(--photo) center 40%/cover;
+  box-shadow:inset 0 1px #b8d1ff22; transition:background-color .16s,box-shadow .16s;
+}
+.live-console .live-cues button:hover {box-shadow:inset 0 -3px #a4c9ff,inset 0 1px #b8d1ff55;}
+.live-console .live-cues button b {font-size:clamp(15px,2vw,18px);font-style:italic;line-height:1.12;text-wrap:balance;overflow-wrap:anywhere}
+.live-console .quick-actions button,.live-console .compact,.live-console .console-head .button {
+  min-height:44px; border:0; border-radius:5px; background:#15243a; box-shadow:inset 0 1px #b8d1ff22; color:var(--booth-paper);
+}
+.live-console .quick-actions button:hover,.live-console .console-head .button:hover {background:#244363}
+.live-console button.danger {color:#ffd9da;background:#3c1d2b}
+.live-console button.danger:hover {background:#5e2c40}
+.live-console .console-extra {background:transparent;border:0;border-top:1px solid #acc8ed29;padding:10px 0;margin:0;}
+.live-console .console-extra summary {min-height:30px;line-height:1.8;letter-spacing:.02em;}
+.booth-tools {display:flex;flex-wrap:wrap;gap:10px 20px;margin:14px 0 0;font-size:13px}
+.booth-tools a {color:var(--booth-accent);text-underline-offset:4px;padding:6px 0}
+.guestHero {position:relative; max-width:none; min-height:200px; padding:40px max(5%,env(safe-area-inset-left));border:0;
+ background:linear-gradient(90deg,#071424 5%,#071424b0 73%,#07142432),url('/byu/assets/IMG_0821.webp') 59% center/cover;}
+.guestHero h1 {font-size:clamp(42px,10vw,96px);text-shadow:0 3px 20px #06121b;line-height:.87;}
+.guestPlay {padding-bottom:40px}
+.guestPlay .panel {border:0;background:#0e1e34;border-radius:7px}
+.guest-archive {color:var(--booth-accent);font-weight:700;text-underline-offset:4px;}
+.archive-shell {padding:32px 5% 50px;}
+.archive-shell a {color:var(--booth-accent);text-underline-offset:4px}
+.archive-head {margin-bottom:24px}
+.archive-head h1 {font-size:clamp(37px,7vw,90px);line-height:1;text-shadow:none;}
+.archive-shell .archive-stage {display:grid;grid-template-columns:minmax(0,3fr) minmax(220px,1fr);gap:clamp(12px,3vw,38px);align-items:end;margin:0}
+.archive-shell .archive-stage img {width:100%;height:min(61vh,690px);display:block;object-fit:contain;background:#070e19}
+.archive-shell .archive-stage h2 {text-wrap:balance}
+.archive-shell .archive-count {font-variant-numeric:tabular-nums;}
+.archive-shell .archive-controls {display:flex;gap:10px;flex-wrap:wrap;margin:20px 0;}
+.archive-shell .archive-controls button {font-size:13px;min-height:44px;border:0;border-radius:4px;background:#172c4d;}
+.archive-shell .archive-controls button:hover {background:#28527f}
+.archive-shell .archive-rail {display:flex;gap:12px;overflow-x:auto;padding:7px 4px 12px;}
+.archive-shell .archive-rail button {flex:0 0 clamp(100px,14vw,180px);padding:0;background:none;border:0;opacity:.75;}
+.archive-shell .archive-rail button[aria-current=true] {opacity:1;box-shadow:0 3px #8dbbff;}
+.archive-shell .archive-rail img {display:block;width:100%;aspect-ratio:16/10;object-fit:cover;}
+@media (max-width:600px){
+  .live-console .console-head {min-height:150px;padding:24px 3% 20px}
+  .live-console .console-head:before {inset-inline:-4.3vw}
+  .live-console .live-cues,.live-console .quick-actions {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .live-console .live-cues button {min-height:73px;}
+  .archive-shell .archive-stage {display:block;}
+  .archive-shell .archive-stage img {height:auto;max-height:52vh;}
+  .archive-shell .archive-stage figcaption {margin-top:16px;}
+}
+.archive-shell:fullscreen {background:var(--booth-ink);overflow:auto;}
+
+/* Two deliberate one-tap transitions for a TV and projector running side by side. */
+.live-desk {margin:14px 0 24px;padding:14px 0 9px;border-block:1px solid #a2c8ff40;}
+.live-desk-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin-bottom:5px}
+.live-desk-heading h3 {margin:0;font-size:16px;font-weight:800;}
+.live-desk-heading a {color:#b7d7ff;min-height:44px;display:inline-flex;align-items:center;font-size:13px;text-underline-offset:4px;}
+.live-desk-buttons {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.live-desk-buttons button {min-height:70px;display:grid;align-content:center;justify-items:start;gap:3px;padding:10px 11px;text-align:left;border:0;border-radius:4px;line-height:1.2;background:#284a76;}
+.live-desk-buttons .live-desk-game {color:#0a1b31;background:#dcecff;}
+.live-desk-buttons .live-desk-break {color:#fff;background:#214985;}
+.live-desk-buttons button:hover {box-shadow:inset 0 0 0 2px #8abaff;}
+.live-desk-buttons button:focus-visible {outline:3px solid #b6d7ff;outline-offset:3px;}
+.live-desk-buttons strong {font-size:clamp(14px,2.2vw,19px);}
+.live-desk-buttons span,#liveDeskStatus {font-size:12px;}
+#liveDeskStatus {margin:9px 0 1px;color:var(--booth-muted);}
+
+.stadium-reel-shelf summary span {margin-left:.55em;color:#a3bad7;font-size:12px;font-weight:500}
+#stadiumReels {padding:4px 0 15px;}
+.reels-group h4 {margin:23px 0 7px;color:#a9c9ff;font-size:12px;text-transform:uppercase;letter-spacing:.14em;}
+.reels-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,284px),1fr));gap:14px}
+.reels-item {background:#101c30;position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;overflow:hidden;}
+.reels-item img {display:block;width:100%;height:clamp(92px,13vw,150px);object-fit:cover;}
+.reels-item:after {content:"";height:2px;position:absolute;inset:auto 0 0;background:linear-gradient(90deg,#8abaff,transparent 80%)}
+.reels-copy {display:flex;flex-direction:column;flex:1;gap:8px;padding:13px;}
+.reels-copy h5,.reels-copy p {margin:0}
+.reels-copy h5 {font-size:clamp(17px,2vw,22px);font-style:italic;color:var(--booth-paper);}
+.reels-copy p {font-size:13px;color:var(--booth-muted);}
+.reels-by {font-size:10px;color:#aacbff;text-transform:uppercase;letter-spacing:.09em;}
+.reels-actions {display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-top:auto;}
+.reels-actions a,.reels-actions button {min-height:44px;display:inline-flex;align-items:center;font-size:12px}
+.reels-actions a {color:#b7d7ff;text-underline-offset:3px;}
+.reels-actions button {border:0;border-radius:4px;background:#294e83;text-transform:none;letter-spacing:0;}
+.reels-actions button:hover {background:#365e9a;}
+.reels-house {padding:14px 15px 15px;background:#142643;color:var(--booth-paper);border-left:3px solid #98beff;}
+.reels-house h4 {margin:0;font-size:20px;font-style:italic;}
+.reels-house p {font-size:13px;color:var(--booth-muted);line-height:1.45;}
+.reels-house button {min-height:44px;background:#31578f;border:0;border-radius:4px;}
+.reels-filters {display:flex;flex-wrap:wrap;gap:6px;margin-top:16px;}
+.reels-filters button {min-height:44px;background:#182b47;border:0;border-radius:4px;text-transform:none;letter-spacing:0;font-size:13px;}
+.reels-filters button[aria-pressed=true] {background:#dcecff;color:#0a1b31;}
+.archive-replay-desk {border-bottom:1px solid #a2c8ff25;padding:7px 0 3px;margin-top:14px;}
+.archive-replay-desk h4 {font-size:13px;color:#c2d8fb;letter-spacing:.09em;text-transform:uppercase;margin:7px 0;}
+.archive-replay-desk .quick-actions button {background:#1c3253;}
+.archive-replay-desk .status {font-size:12px;}
+#crowdTimeoutSlot {margin-top:8px;grid-template-columns:1fr;}
+#crowdTimeoutSlot button {background:#263859;color:#ffe7ae;border:1px solid #ae8f4b70;}
+.stadium-mix-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;margin-bottom:12px;}
+.stadium-mix-options label {font-size:13px;color:var(--booth-paper);}
+.stadium-mix-options select {max-width:100%;width:100%;min-height:42px;}
+
+/* Public square/portrait coach reel lives beside, not over, the sack graphic. */
+#screen .jumbotron-content:has(.br-stage)>.coach-reel.cue-split-media {
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  overflow:hidden;box-sizing:border-box;aspect-ratio:auto;height:100%;gap:5px;
+  padding:8px;max-width:100%;
+}
+.coach-reel iframe {margin:0;border:0;aspect-ratio:9/16;width:auto;height:min(66vh,100%);min-height:0;max-width:100%;background:#071632;}
+.coach-reel p {flex:none;font-size:clamp(11px,1.2vw,17px);text-align:center;margin:0;color:#dcedff;}
+.coach-reel a {color:#d1e5ff;text-underline-offset:.2em;}
+@media (orientation:portrait){.coach-reel iframe{height:min(41vh,82%);}}

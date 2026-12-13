@@ -1,0 +1,319 @@
+/* Broadcast stage: artwork never overlaps the camera aperture. Keep the
+   aperture ratio intrinsic and every decoration on an independent layer. */
+.byu-cam-frame.cam-bcast {
+  --cam-ratio: 1.777778;
+  --cam-height: 48vh;
+  --accent: #a5d5ff;
+  --spot: #1161ac;
+  --ink: #030b16;
+  --safe: clamp(12px,2.8vw,44px);
+  box-sizing:border-box;
+  isolation:isolate;
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.52fr);
+  grid-template-areas:"type aperture" "hero aperture" "hero status";
+  grid-template-rows:auto minmax(0,1fr) auto;
+  align-items:start;
+  column-gap:var(--safe);
+  padding:clamp(13px,2vw,30px);
+  margin:0 auto;
+  min-width:0;
+  width:min(98%,1080px);
+  max-width:none;
+  overflow:hidden;
+  border:0;
+  border-radius:0;
+  color:#f5f9ff;
+  background:var(--ink);
+  box-shadow:0 17px 56px #0009;
+  container-type:inline-size;
+}
+.byu-cam-frame.cam-bcast[data-portrait="true"] { --cam-height:52vh; }
+.cam-bcast .cam-bcast-aperture {
+  grid-area:aperture;
+  position:relative;
+  z-index:2;
+  align-self:center;
+  justify-self:center;
+  display:block;
+  width:min(100%,calc(var(--cam-ratio) * var(--cam-height)));
+  aspect-ratio:var(--cam-ratio);
+  overflow:hidden;
+  background:#02070e;
+  box-shadow:0 8px 28px #000a;
+}
+.cam-bcast .cam-bcast-aperture > :is(video, img.spectator-frame) {
+  position:absolute; inset:0;
+  display:block; width:100%; height:100%;
+  min-width:0; min-height:0; max-width:none!important; max-height:none!important;
+  aspect-ratio:auto; object-fit:contain; object-position:center;
+  transform:none; border:0; border-radius:0; margin:0; background:#02070e;
+}
+.cam-bcast .cam-bcast-waiting {
+  position:absolute; inset:0; display:grid; place-items:center;
+  background:#081421; color:#a5b9d1;
+  font:700 clamp(8px,1.2cqw,13px)/1.2 system-ui,sans-serif;
+  letter-spacing:.2em; text-align:center;
+}
+.cam-bcast[data-ready="true"] .cam-bcast-waiting,
+.cam-bcast[data-ready="true"] .cam-bcast-off,
+.cam-bcast:not([data-ready="true"]) .cam-bcast-on { display:none; }
+.cam-bcast-type {
+  z-index:3; grid-area:type; align-self:start; text-align:left;
+  position:relative; min-width:0; margin:0; text-shadow:0 3px 17px #000;
+}
+.cam-bcast-segment,.cam-bcast-tag,.cam-bcast-status {
+  display:block; font:700 clamp(8px,1.4cqw,15px)/1.2 system-ui,sans-serif;
+  letter-spacing:.14em; color:#dbe6f3; text-transform:uppercase;
+}
+.cam-bcast-segment { color:var(--accent); margin:0 0 .6em; }
+.cam-bcast-tag { margin:.65em 0 0; }
+.cam-bcast-name {
+  display:flex; flex-direction:column;
+  font:950 italic clamp(17px,7.3cqw,95px)/.78 Impact, "Arial Black", system-ui, sans-serif;
+  letter-spacing:-.025em;
+}
+.cam-bcast-name b { font-weight:inherit; }
+.cam-bcast-name b:last-child { color:var(--accent); }
+.cam-bcast-status {
+  z-index:3; position:relative; grid-area:status;
+  display:flex; align-items:center; justify-content:flex-end;
+  gap:7px; margin-top:8px; line-height:1.1; white-space:nowrap;
+}
+.cam-bcast-tally {
+  width:.58em; height:.58em; border-radius:50%; background:#625e59;
+}
+.cam-bcast[data-ready="true"] .cam-bcast-tally {
+  background:#ff6259; box-shadow:0 0 10px #ff6259b0;
+}
+.cam-bcast-hero {
+  z-index:1; grid-area:hero;
+  position:relative; align-self:stretch; justify-self:stretch;
+  min-width:0; min-height:0; pointer-events:none;
+  filter:drop-shadow(0 0 16px var(--spot)) drop-shadow(0 9px 10px #000c);
+}
+.cam-bcast-cutout {
+  position:absolute; bottom:-40px; left:-12%;
+  width:122%; height:calc(100% + 52px); min-height:0; overflow:visible;
+}
+.cam-bcast-atmosphere {
+  position:absolute; z-index:0; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse at 8% 94%,color-mix(in srgb,var(--spot) 55%,transparent),transparent 64%);
+}
+.cam-bcast-atmosphere::before,.cam-bcast-atmosphere::after { content:""; position:absolute; pointer-events:none; }
+.cam-bcast-atmosphere::before {
+  inset:0; opacity:.3;
+  background:repeating-linear-gradient(115deg,#ffffff04 0 1px,transparent 1px 5px);
+}
+/* Cougar Cam: classic home broadcast, strong cobalt rim light. */
+.cam-bcast-cougar .cam-bcast-atmosphere::after {
+  width:60%; height:3px; left:-12%; bottom:14%;
+  background:#9bdcff; box-shadow:0 0 24px 6px #1764bc;
+  transform:rotate(-22deg); opacity:.45;
+  animation:cam-light 7s ease-in-out infinite alternate;
+}
+/* Dance Cam: mirrored layout with a concert followspot behind Cosmo. */
+.byu-cam-frame.cam-bcast-dance {
+  --accent:#f4eaff; --spot:#5557c3; --ink:#0e0c25;
+  grid-template-columns:minmax(0,1.57fr) minmax(0,1fr);
+  grid-template-areas:"aperture type" "aperture hero" "status hero";
+}
+.cam-bcast-dance .cam-bcast-type { align-self:start; text-align:right; }
+.cam-bcast-dance .cam-bcast-name { font-size:clamp(16px,5.3cqw,72px); line-height:.91; }
+.cam-bcast-dance .cam-bcast-status { justify-content:flex-start; }
+.cam-bcast-dance .cam-bcast-cutout { left:-6%; width:120%; bottom:-36px; height:calc(100% + 60px); }
+.cam-bcast-dance .cam-bcast-atmosphere {
+  background:
+    radial-gradient(ellipse at 87% 90%,#493b8bab,transparent 56%),
+    radial-gradient(ellipse at 85% -6%,#ccf4ff7d,transparent 45%);
+}
+.cam-bcast-dance .cam-bcast-atmosphere::after {
+  width:49%; height:125%; right:-6%; top:-12%;
+  background:conic-gradient(from 143deg at 54% 2%, transparent 0deg,#afa9ff44 20deg,transparent 48deg);
+  filter:blur(7px); transform-origin:54% 2%; animation:cam-followspot 8s ease-in-out infinite alternate;
+}
+/* Kiss Cam: editorial, full-width masthead and a rose silhouette on the outer edge. */
+.byu-cam-frame.cam-bcast-kiss {
+  --accent:#f4b5c1; --spot:#ab304d; --ink:#1b0d18;
+  grid-template-columns:minmax(0,1fr) minmax(0,3.5fr) minmax(0,1fr);
+  grid-template-areas:"type type type" ". aperture hero" "status status status";
+  grid-template-rows:auto minmax(0,1fr) auto;
+  padding-top:clamp(12px,1.7vw,25px);
+}
+.cam-bcast-kiss .cam-bcast-type { text-align:center; margin-bottom:.7rem; }
+.cam-bcast-kiss .cam-bcast-segment { margin-bottom:.3rem; }
+.cam-bcast-kiss .cam-bcast-name {
+  display:flex; flex-direction:row; justify-content:center; gap:.23em;
+  font:700 italic clamp(19px,5.2cqw,66px)/.95 Georgia,serif;
+  letter-spacing:.04em;
+}
+.cam-bcast-kiss .cam-bcast-tag { display:none; }
+
+.cam-bcast-kiss .cam-bcast-status { justify-content:center; }
+.cam-bcast-kiss .cam-bcast-atmosphere {
+  background:radial-gradient(ellipse at 88% 63%,#9f355a85,transparent 46%),radial-gradient(ellipse at 0 100%,#782638a0,transparent 43%);
+}
+.cam-bcast-kiss .cam-bcast-atmosphere::after { inset:14% 0 0; border-top:1px solid #ffc2ca42; opacity:.7; }
+/* Roar Cam: split wing feels like an in-stadium sound challenge; actual
+   microphone scoring still lives in the existing HUD outside the feed. */
+.byu-cam-frame.cam-bcast-roar {
+  --accent:#ffdf9d; --spot:#b85c17; --ink:#111218;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);
+  grid-template-areas:"hero aperture" "type aperture" "type status";
+  grid-template-rows:minmax(0,1fr) auto auto;
+}
+.cam-bcast-roar .cam-bcast-type { align-self:end; }
+.cam-bcast-roar .cam-bcast-name { font-size:clamp(18px,6.6cqw,70px); }
+.cam-bcast-roar .cam-bcast-cutout { bottom:-12px; height:calc(100% + 16px); width:122%; }
+.cam-bcast-roar .cam-bcast-atmosphere::after {
+  inset:-55% 44% -50% -55%;
+  background:repeating-radial-gradient(ellipse at 44% 50%,transparent 0 38px,#ffcf831f 39px 40px,transparent 41px 58px);
+  animation:cam-pressure 5s ease-out infinite;
+}
+/* Flex Cam: image-led training-room poster, bottom-set typography. */
+.byu-cam-frame.cam-bcast-flex {
+  --accent:#b1e2ef; --spot:#2a748a; --ink:#00151b;
+  grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);
+  grid-template-areas:"aperture hero" "aperture type" "status type";
+  grid-template-rows:minmax(0,1fr) auto auto;
+}
+.cam-bcast-flex .cam-bcast-status { justify-content:flex-start; }
+.cam-bcast-flex .cam-bcast-type { align-self:end; text-align:right; }
+.cam-bcast-flex .cam-bcast-name { position:relative; line-height:.84; }
+.cam-bcast-flex .cam-bcast-name b:last-child { -webkit-text-stroke:1px var(--accent); color:transparent; }
+.cam-bcast-flex .cam-bcast-cutout { left:-3%; width:113%; bottom:-28px; height:calc(100% + 40px); }
+.cam-bcast-flex .cam-bcast-atmosphere {
+  background:radial-gradient(ellipse at 90% 40%,#1d5875bc,transparent 48%);
+}
+.cam-bcast-flex .cam-bcast-atmosphere::after {
+  top:-22%; right:14%; width:18%; height:100%;
+  background:#81ddf23b; filter:blur(24px); transform:rotate(34deg);
+  animation:cam-light 6s ease-in-out infinite alternate;
+}
+@keyframes cam-light { from { opacity:.33 } to { opacity:.82 } }
+@keyframes cam-followspot { from { transform:rotate(-17deg); opacity:.45 } to { transform:rotate(12deg); opacity:.9 } }
+@keyframes cam-pressure { 0% { transform:scale(.92); opacity:0 } 27% { opacity:.6 } 100% { transform:scale(1.13); opacity:0 } }
+
+/* Multi-view keeps each tile's own ratio and theater design. A participant
+   leaving never causes the other video elements to be remounted. */
+#scene .fan-grid.fan-broadcast-grid {
+  width:min(98%,1350px);
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:center; justify-items:stretch;
+  gap:clamp(5px,1.15vw,20px);
+  overflow:visible; padding:0;
+}
+#scene .fan-grid.fan-broadcast-grid[data-count="1"] {
+  width:min(97%,1240px);
+  grid-template-columns:minmax(0,1fr);
+  max-height:none;
+  flex:0 0 auto;
+}
+#scene .fan-grid.fan-broadcast-grid[data-count="1"] .cam-bcast {width:100%;}
+#scene .fan-grid.fan-broadcast-grid[data-count="1"][data-roar="true"] {width:min(90%,880px);}
+#scene .fan-grid.fan-broadcast-grid[data-count="1"][data-roar="true"] .cam-bcast {--cam-height:26vh;}
+#scene .fan-grid.fan-broadcast-grid[data-count="1"][data-roar="true"] .cam-bcast[data-portrait="true"] {--cam-height:29vh;}
+#scene .fan-grid.fan-broadcast-grid[data-count="3"] {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+}
+#scene .fan-grid.fan-broadcast-grid .fan-tile {
+  min-width:0; width:100%; height:auto;
+  background:none; border:none; border-radius:0; overflow:visible;
+}
+#scene .fan-grid.fan-broadcast-grid .cam-bcast-compact {
+  --cam-height:23vh; --safe:clamp(6px,1vw,17px);
+  width:100%; max-width:100%;
+  padding:clamp(6px,1vw,17px);
+}
+#scene .fan-grid.fan-broadcast-grid:is([data-count="2"],[data-count="3"]) .cam-bcast-compact { --cam-height:30vh; }
+.cam-bcast-compact .cam-bcast-segment,.cam-bcast-compact .cam-bcast-tag { display:none; }
+.cam-bcast-compact .cam-bcast-name { font-size:clamp(9px,7cqw,35px); }
+.cam-bcast-compact.cam-bcast-dance .cam-bcast-name { font-size:clamp(9px,4.5cqw,25px); }
+.cam-bcast-compact.cam-bcast-kiss .cam-bcast-name { font-size:clamp(9px,5cqw,26px); }
+.cam-bcast-compact .cam-bcast-status { font-size:clamp(6px,2.2cqw,10px); margin-top:4px; }
+#scene .fan-grid.fan-broadcast-grid .fan-tile > strong {
+  color:#dbe6f3; text-transform:uppercase;
+  padding:.38em 0 .1em; font-size:clamp(9px,1.2vw,18px); line-height:1.2;
+}
+@media(max-width:600px) {
+  #scene .fan-grid.fan-broadcast-grid[data-count="3"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .cam-bcast .cam-bcast-name { line-height:.93; }
+  .cam-bcast .cam-bcast-segment,.cam-bcast .cam-bcast-tag { letter-spacing:.08em; }
+  #scene .fan-grid.fan-broadcast-grid[data-count="3"] .cam-bcast-compact { --cam-height:17vh; }
+}
+@media(max-height:525px) {
+  #scene .fan-grid.fan-broadcast-grid[data-count="1"] .cam-bcast { --cam-height:38vh; }
+  #scene .fan-grid.fan-broadcast-grid[data-count="1"] .cam-bcast[data-portrait="true"] { --cam-height:42vh; }
+  #scene .fan-grid.fan-broadcast-grid[data-count="1"][data-roar="true"] .cam-bcast {--cam-height:26vh;}
+  #scene .fan-grid.fan-broadcast-grid[data-count="1"][data-roar="true"] .cam-bcast[data-portrait="true"] {--cam-height:29vh;}
+  #scene .fan-grid.fan-broadcast-grid[data-count="4"] .cam-bcast-compact { --cam-height:17vh; }
+  #scene .fan-grid.fan-broadcast-grid:is([data-count="2"],[data-count="3"]) .cam-bcast-compact { --cam-height:24vh; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .cam-bcast-atmosphere::after { animation:none!important; }
+}
+.cam-bcast-kiss .cam-bcast-rose {
+  position:absolute;
+  width:clamp(44px,12%,154px);
+  height:auto;
+  bottom:7%;
+  left:3%;
+  color:#f3b6c3;
+  opacity:.35;
+  transform:rotate(-12deg);
+  filter:drop-shadow(0 0 7px #e0768d);
+}
+.cam-bcast-kiss .cam-bcast-hero {
+  align-self:stretch; width:100%; display:flex; align-items:end; justify-content:center;
+}
+.cam-bcast-kiss .cam-bcast-cutout {
+  position:relative; display:block; inline-size:100%; block-size:100%;
+  inset:auto; overflow:hidden; max-block-size:min(38vh,310px);
+  mask-image:linear-gradient(#000 0%,#000 88%,transparent 100%);
+}
+
+/* Guest view: make the preview and primary stop control easy to reach. */
+.guest-camera-view {padding-bottom:max(12px,env(safe-area-inset-bottom));}
+.guest-camera-view .guest-camera-stage {margin:.6rem 0 1rem;}
+.guest-camera-view .cam-bcast {width:100%;box-shadow:none;}
+.guest-camera-view .roar-game-hud {text-align:center;margin:.65rem auto 0;max-width:38rem;}
+.guest-camera-controls {display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.guest-camera-controls > :is(button,a) {min-height:44px;display:inline-flex;align-items:center;justify-content:center;margin:0;}
+.guest-camera-controls button:disabled {opacity:.48;cursor:default;}
+#camStatus,#camConnection {line-height:1.4;}
+#camConnection {color:#bddfff;}
+@media(max-width:530px) {
+ .guest-camera-controls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+ .guest-camera-controls > a {grid-column:1/-1;justify-self:start;}
+ .guest-camera-controls > button {font-size:clamp(.72rem,3.1vw,.95rem);white-space:normal;}
+ .guest-camera-view .cam-bcast[data-portrait="true"] {--cam-height:38vh;}
+}
+
+/* Short Jumbotrons have both a fixed ribbon and chat strip. The timer,
+   meter and result stay on one line there instead of clipping the score. */
+#scene .fan-roar-hud {
+  flex:0 0 auto;
+  width:min(90%,880px);
+}
+@media(max-height:525px) {
+  #scene .fan-cam-title {
+    margin:0 8px 6px;
+    font-size:clamp(13px,4.4vh,22px);
+    line-height:1.1;
+  }
+  #scene .fan-roar-hud {
+    grid-template-columns:max-content minmax(0,1fr) max-content;
+    align-items:center;
+    gap:clamp(5px,1vw,12px);
+    margin:6px 0 0;
+    padding:5px 8px;
+  }
+  #scene .fan-roar-hud strong {font-size:clamp(9px,2.8vh,17px);}
+  #scene .fan-roar-hud .roar-game-track {height:clamp(10px,3.7vh,18px);}
+}
+@media(max-height:525px) {
+  #scene .fan-grid.fan-broadcast-grid[data-count="1"] .cam-bcast-kiss .cam-bcast-name {
+    font-size:clamp(18px,6vh,32px);
+  }
+}

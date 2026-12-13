@@ -1,0 +1,47 @@
+/* An opt-in stadium chant, never shown as idle/show-mode background. */
+#screen #scene:has(>.yclap-stage){padding:0;container-type:size;background:#051021}
+.yclap-stage{
+  position:absolute;inset:0;overflow:hidden;isolation:isolate;color:#fff;text-align:left;
+  background:#020917;display:grid;align-content:center;padding:8cqw 7cqw;
+}
+.yclap-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:54% 61%;filter:saturate(.76) brightness(.58);z-index:-2}
+.yclap-stage::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(90deg,#020b18cc,#020b1820 82%),linear-gradient(0deg,#020a18f0,transparent 70%);
+}
+.yclap-stage .yclap-header{
+  position:absolute;top:8%;left:7%;padding:0;border:0;background:transparent;
+  color:#b2d8ff;font-size:clamp(11px,1.5cqw,25px);font-weight:800;letter-spacing:.18em;
+}
+.yclap-copy{max-width:97%}
+#screen #scene .yclap-title{
+  font:900 clamp(16px,2.5cqw,38px)/1.05 Arial,sans-serif;letter-spacing:.19em;color:#a5d5ff;
+  text-shadow:0 2px 6px #000;white-space:nowrap;
+}
+.yclap-call{
+  font:950 clamp(39px,10.25cqw,180px)/.88 Impact,"Arial Black","Arial Narrow",Arial,sans-serif;
+  margin:.17em 0 .24em;letter-spacing:-.045em;color:#fff;text-shadow:0 .06em .26em #031020;
+  max-width:99%;text-wrap:balance;
+}
+.yclap-hint{color:#d7e9ff;letter-spacing:.13em;font:800 clamp(10px,1.65cqw,26px)/1.2 Arial,sans-serif;margin:0}
+.yclap-rail{
+  position:absolute;left:7%;right:7%;bottom:11%;height:clamp(7px,1cqw,13px);
+  display:grid;gap:clamp(3px,.65cqw,12px);grid-template-columns:repeat(14,minmax(0,1fr));
+  transform:skew(-13deg);
+}
+.yclap-pip{background:#6b9dd047;border-bottom:1px solid #abc9e93b}
+.yclap-pip[data-beat="past"]{background:#65a8f3a3}
+.yclap-pip[data-beat="now"]{background:#f1f7ff;box-shadow:0 0 9px #86c2ff86}
+.yclap-stage[data-phase="shout"] .yclap-hint{color:#cfe4ff}
+.yclap-stage[data-phase="shout"] .yclap-call{font-size:clamp(45px,13cqw,218px)}
+@media(prefers-reduced-motion:no-preference){
+  .yclap-pip{transition:background-color 110ms linear,box-shadow 110ms linear}
+  .yclap-stage[data-phase="shout"] .yclap-call{animation:yclap-shout-in .28s ease-out both}
+}
+@keyframes yclap-shout-in{from{opacity:.7;translate:0 .11em}to{opacity:1;translate:none}}
+@media(orientation:portrait){
+  .yclap-photo{object-position:60% center}
+  .yclap-stage .yclap-header{top:12%}
+  .yclap-stage{align-content:center}
+  .yclap-rail{bottom:16%}
+}
