@@ -21,7 +21,16 @@ async function rate(bucket,limit){if(await db('rpc/byu_stadium_rate_check','','P
 async function guard(p,limit=150){await rate('global',1800);await rate(p.role+':'+p.id,limit)}
 
 async function session(sid){const a=await db('byu_stadium_sessions',qs({id:'eq.'+sid,closed_at:'is.null',expires_at:'gt.'+new Date().toISOString(),limit:'1'}));if(!a[0])fail(410,'Game day session ended');return a[0]}
-async function hostUser(req){const token=req.headers.get('Authorization')||'';if(!token.startsWith('Bearer '))fail(401,'Host sign-in required');const r=await fetch(url+'/auth/v1/user',{headers:{apikey:service,Authorization:token}});if(!r.ok)fail(401,'Host sign-in required');const u=await r.json();if(u.id!==owner)fail(403,'Host access only');return u.id}
+async function networkOwner(b){
+ if(!uuid.test(b.network)||!['host','projector','reaction'].includes(b.role)||!Number.isInteger(b.timestamp)||Math.abs(Date.now()/1000-b.timestamp)>60||typeof b.proof!=='string'||!(/^[a-f0-9]{64}$/.test(b.proof)))fail(403,'Network connection required');
+ const derived=new Uint8Array(await crypto.subtle.sign('HMAC',await key(),enc.encode('byu-network-open-v1')));
+ const proxyKey=Array.from(derived,x=>x.toString(16).padStart(2,'0')).join('');
+ const k=await crypto.subtle.importKey('raw',enc.encode(proxyKey),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+ const signature=Uint8Array.from(b.proof.match(/../g),x=>parseInt(x,16));
+ if(!await crypto.subtle.verify('HMAC',k,signature,enc.encode('open:'+b.network+':'+b.role+':'+b.timestamp)))fail(403,'Network connection required');
+ if(b.network===owner)fail(403,'Invalid network');
+ return b.network;
+}
 async function relay(p,kind,payload,toRole,toId=null){await db('byu_stadium_messages','','POST',{session_id:p.sid,from_id:p.id,to_role:toRole,to_id:toId,kind,payload})}
 function validateActivity(b,p){const a=b.payload||{};if(!uuid.test(a.id)||!([...games,...cams].includes(a.kind))||typeof a.name!=='string'||!a.name.trim()||a.name.length>20)fail(400,'Invalid activity');const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;const game=games.includes(a.kind);if(game&&![30,60,90].includes(a.duration))fail(400,'Invalid duration');if(a.score!=null&&!integer(a.score,0,100000))fail(400,'Invalid score');if(a.seconds!=null&&!integer(a.seconds,0,90))fail(400,'Invalid time');return {id:a.id,member:p.id,kind:a.kind,name:a.name.trim(),duration:game?a.duration:0,score:game?a.score??0:null,seconds:game?a.seconds??a.duration:null,finished:game&&a.finished?Date.now():null}}
 Deno.serve(async req=>{if(req.headers.get('Origin')&&req.headers.get('Origin')!==origin)return new Response('Forbidden',{status:403});if(req.method==='OPTIONS')return new Response(null,{status:204,headers});try{
@@ -29,14 +38,14 @@ if(req.method==='GET'){if(!url||!service)fail(503,'Stadium service not configure
 if(Number(req.headers.get('content-length')||0)>70000)fail(413,'Message too large');const raw=await req.text();if(raw.length>70000)fail(413,'Message too large');const b=JSON.parse(raw);
 let out;
 if(b.op==='open'){
- const uid=await hostUser(req);await guard({role:'open',id:uid},12);let now=new Date().toISOString();
+ const uid=await networkOwner(b);await guard({role:'open',id:uid},12);let now=new Date().toISOString();
  await db('byu_stadium_sessions',qs({owner_id:'eq.'+uid,closed_at:'is.null',expires_at:'lte.'+now}),'PATCH',{closed_at:now});
  let rows=await db('byu_stadium_sessions',qs({owner_id:'eq.'+uid,closed_at:'is.null',expires_at:'gt.'+now,order:'created_at.desc',limit:'1'}));
  if(!rows[0]){try{rows=await db('byu_stadium_sessions','','POST',{owner_id:uid})}catch{rows=await db('byu_stadium_sessions',qs({owner_id:'eq.'+uid,closed_at:'is.null',expires_at:'gt.'+now,limit:'1'}))}}
  const s=rows[0];if(!s)fail(503,'Could not open stadium');const exp=Date.parse(s.expires_at);
  await db('byu_stadium_messages',qs({created_at:'lt.'+new Date(Date.now()-120000).toISOString()}),'DELETE');
  const role=['projector','reaction'].includes(b.role)?b.role:'host';
- out={sid:s.id,token:await issue(s.id,role,role==='host'?uid:role==='reaction'?uid:s.id,exp),invite:role==='reaction'?null:await issue(s.id,'invite',s.id,exp),projector:role==='host'?await issue(s.id,'projector',s.id,exp):null,reaction:role==='host'?await issue(s.id,'reaction',uid,exp):null};
+ out={sid:s.id,token:await issue(s.id,role,role==='host'?uid:role==='reaction'?uid:s.id,exp),invite:role==='reaction'?null:await issue(s.id,'invite',s.id,exp),projector:null,reaction:null};
 }else if(b.op==='join'){
  const p=await verify(b.invite,['invite']);await guard(p,30);const s=await session(p.sid);out={sid:p.sid,member:crypto.randomUUID()};out.token=await issue(p.sid,'guest',out.member,Date.parse(s.expires_at));
 }else{
@@ -58,7 +67,7 @@ if(b.op==='open'){
  }else if(k==='reaction-status'&&['reaction','projector'].includes(p.role)){await relay(p,k,{active:!!a.active,device:p.role},'host');}else if(k==='signal'&&['guest','projector','reaction','host'].includes(p.role)){
  const description=a.description;if(!description||!['offer','answer'].includes(description.type)||typeof description.sdp!=='string'||description.sdp.length>60000)fail(400,'Invalid signal');
  if(a.media===true){if(p.role==='host'&&description.type==='offer')await relay(p,k,{description,media:true},'projector');else if(p.role==='projector'&&description.type==='answer')await relay(p,k,{description,media:true},'host');else fail(403,'Media transfer denied');}else if(['guest','reaction'].includes(p.role)&&description.type==='offer')await relay(p,k,{description,reaction:p.role==='reaction'},'projector');
- else if(p.role==='projector'&&description.type==='answer'&&uuid.test(a.target))await relay(p,k,{description},a.target===owner?'reaction':'guest',a.target);
+ else if(p.role==='projector'&&description.type==='answer'&&uuid.test(a.target))await relay(p,k,{description},a.target===s.owner_id?'reaction':'guest',a.target);
  else fail(403,'Signal direction denied');
  }else fail(403,'Action not permitted');out={ok:true};
  }else if(b.op==='score'){

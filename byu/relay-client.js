@@ -4,21 +4,21 @@
 const cfg=window.BYU_RELAY_CONFIG||{},listeners=new Set(),peers=new Map();let uploadPeer=null,uploadChannel=null;
 let retryMedia=null,deviceTimer=null,mediaOfferBusy=false;let role='',session=null,pollTimer=null,scoreTimer=null,stopped=false,cursor=0,activity=null,guestPeer=null,guestChannel=null,guestStream=null,lastHeartbeat=0,sendChain=Promise.resolve(),polling=false,connected=false,joinTask=null;
 const emit=m=>{for(const cb of listeners)try{cb(m)}catch(e){console.warn('BYU listener failed',e.message)}};
-function status(msg){const signIn=document.getElementById('hostSignIn');if(signIn)signIn.hidden=connected||!(/sign.in|sign into|host access|session ended|session expired/i.test(msg));const projectorStatus=document.getElementById('projectorConnection');if(projectorStatus){projectorStatus.textContent=msg;projectorStatus.hidden=connected&&!!document.querySelector('.joinQR img')?.getAttribute('src')}const a=document.getElementById('connection');if(a)a.textContent=msg;const b=document.getElementById('guestConnection');if(b)b.textContent=msg;const c=document.getElementById('camStatus');if(c)c.textContent=msg;emit({type:'status',connected,message:msg})}
+function status(msg){const projectorStatus=document.getElementById('projectorConnection');if(projectorStatus){projectorStatus.textContent=msg;projectorStatus.hidden=connected&&!!document.querySelector('.joinQR img')?.getAttribute('src')}const a=document.getElementById('connection');if(a)a.textContent=msg;const b=document.getElementById('guestConnection');if(b)b.textContent=msg;const c=document.getElementById('camStatus');if(c)c.textContent=msg;emit({type:'status',connected,message:msg})}
 function parse(v){try{return JSON.parse(v)}catch{return null}}
 function saved(){return parse(sessionStorage.getItem('byu-stadium-session'))}
 function stash(v){session=v;sessionStorage.setItem('byu-stadium-session',JSON.stringify(v))}
-function tokenFromBudget(){const a=parse(localStorage.getItem('horst-budget-private-tx'));return a?.access_token||a?.currentSession?.access_token||null}
-async function request(op,body={},hostJwt=null){
+async function openNetwork(){const res=await fetch('/byu/api/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role}),cache:'no-store',signal:AbortSignal.timeout(12000)});const data=await res.json();if(!res.ok)throw Error(data.error||'Could not connect stadium');return data}
+async function request(op,body={}){
  if(!cfg.enabled)throw Error('Wireless service is not activated');
  const headers={'Content-Type':'application/json','apikey':cfg.publishableKey};
- if(hostJwt)headers.Authorization='Bearer '+hostJwt;
+
  const res=await fetch(cfg.endpoint,{method:'POST',headers,body:JSON.stringify({op,token:session?.token,...body}),cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
  let a=await res.json();if(!res.ok){let e=Error(a.error||'Stadium connection failed');e.status=res.status;throw e}return a;
 }
 function urlFor(which,token){const url=new URL('/byu/',location.origin);url.searchParams.set('view',which);url.hash=(which==='guest'?'invite':which==='reaction'?'reaction':'projector')+'='+encodeURIComponent(token);return url.toString()}
 function qrReady(){return connected&&!!session?.invite&&!!document.querySelector('.joinQR img')?.getAttribute('src')}
-function refreshQR(){const img=document.querySelector('.joinQR img'),box=document.querySelector('.joinQR');if(!img||!box)return false;const info=document.getElementById('projectorConnection');if(!connected||!session?.invite||typeof qrcode!=='function'){img.removeAttribute('src');box.hidden=true;if(info){info.hidden=false;info.textContent=!connected?'Projector is not connected to the stadium.':!session?.invite?'No guest invitation available. Reopen the connected projector link from Command Center.':'QR generator unavailable. Reload this page.'}return false}try{const code=qrcode(0,'M');code.addData(urlFor('guest',session.invite),'Byte');code.make();img.src=code.createDataURL(6,24);if(info)info.hidden=true;return true}catch(e){img.removeAttribute('src');box.hidden=true;if(info){info.hidden=false;info.textContent='Could not generate guest QR code. Reload the projector.'}return false}}
+function refreshQR(){const img=document.querySelector('.joinQR img'),box=document.querySelector('.joinQR');if(!img||!box)return false;const info=document.getElementById('projectorConnection');if(!connected||!session?.invite||typeof qrcode!=='function'){img.removeAttribute('src');box.hidden=true;if(info){info.hidden=false;info.textContent=!connected?'Projector is not connected to the stadium.':!session?.invite?'No guest invitation available. Reload this page.':'QR generator unavailable. Reload this page.'}return false}try{const code=qrcode(0,'M');code.addData(urlFor('guest',session.invite),'Byte');code.make();img.src=code.createDataURL(6,24);if(info)info.hidden=true;return true}catch(e){img.removeAttribute('src');box.hidden=true;if(info){info.hidden=false;info.textContent='Could not generate guest QR code. Reload the projector.'}return false}}
 function links(){refreshQR();const r=document.getElementById('wirelessReactionLink');if(r&&session?.reaction){r.href=urlFor('reaction',session.reaction);r.hidden=false}const a=document.getElementById('wirelessProjectorLink');if(a&&session?.projector){a.href=urlFor('projector',session.projector);a.hidden=false}const b=document.getElementById('wirelessGuestLink');if(b&&session?.invite){b.href=urlFor('guest',session.invite);b.hidden=false}}
 async function initialize(r){
  role=r==='control'?'host':r==='camera'?'guest':r;
@@ -26,15 +26,13 @@ async function initialize(r){
  if(!cfg.enabled){status('Wireless session is not activated yet.');return false}
  if(joinTask)return joinTask;
  joinTask=(async()=>{try{
- const hash=new URLSearchParams(location.hash.slice(1)), invitation=hash.get('invite'), proj=hash.get('projector'), reaction=hash.get('reaction'), old=saved();
- if(invitation||proj||reaction)history.replaceState(null,'',location.pathname+location.search);
- if(role==='guest'&&invitation){session=null;stash({...await request('join',{invite:invitation}),role:'guest'})}
- else if(role==='reaction'&&reaction){stash({token:reaction,role:'reaction'});stash({...session,...await request('session')})}else if(role==='projector'&&proj){stash({token:proj,role:'projector'});stash({...session,...await request('session')})}
- else if(old?.role===role&&old.token){stash(old);try{stash({...old,...await request('session')})}catch(e){session=null;sessionStorage.removeItem('byu-stadium-session')}}
- if(!session&&role!=='guest'){const jwt=tokenFromBudget();if(!jwt)throw Error('Sign into Horst Budget on this device, or open the host’s projector link.');stash({...await request('open',{role},jwt),role})}
+ const hash=new URLSearchParams(location.hash.slice(1)),invitation=hash.get('invite'),old=saved();
+ if(invitation||hash.has('projector')||hash.has('reaction'))history.replaceState(null,'',location.pathname+location.search);
+ if(role==='guest'){
+ if(invitation){session=null;stash({...await request('join',{invite:invitation}),role:'guest'})}
+ else if(old?.role==='guest'&&old.token){stash(old);try{stash({...old,...await request('session')})}catch{session=null;sessionStorage.removeItem('byu-stadium-session')}}
  if(!session)throw Error('Scan the current Jumbotron QR code to join.');
- // A restored host capability can renew its link through the existing sign-in, without a second sign-in screen.
- if(role==='host'&&(!session.projector||!session.reaction)&&tokenFromBudget())stash({...session,...await request('open',{role},tokenFromBudget()),role});
+ }else{session=null;sessionStorage.removeItem('byu-stadium-session');stash({...await openNetwork(),role});cursor=0}
  connected=true;stopped=false;status(role==='guest'?'Connected — your activity will join the Jumbotron queue.':'Stadium connected');links();poll();if(role!=='reaction')refreshScores();clearInterval(deviceTimer);if(['projector','reaction'].includes(role)){const beat=()=>send({type:'reaction-status',active:role==='projector'||guestPeer?.connectionState==='connected'}).catch(()=>{});beat();deviceTimer=setInterval(beat,5000)}return true;
  }catch(e){connected=false;status(e.message);return false}finally{joinTask=null}})();return joinTask;
 }
@@ -44,7 +42,7 @@ async function refreshScores(){if(stopped||!session)return;try{const scores=awai
 async function poll(){if(stopped||!session||polling)return;polling=true;try{
  const data=await request('poll',{after:cursor});if(!connected){connected=true;status('Stadium reconnected');links();if(activity&&['guest','reaction'].includes(role)&&!['connected','connecting'].includes(guestPeer?.connectionState))scheduleMediaRetry()}
  for(const row of data.messages||[]){cursor=Math.max(cursor,Number(row.id));if(row.created_at&&Date.now()-Date.parse(row.created_at)>30000&&['command','signal'].includes(row.kind))continue;if(row.kind==='signal'){handleSignal(row).catch(e=>status('Media connection: '+e.message));continue}emit({type:row.kind==='reaction-status'&&row.payload.device==='projector'?'device-status':row.kind,...row.payload,member:row.payload.member||row.from_id})}
- }catch(e){connected=false;if(e.status===401||e.status===410){stopped=true;sessionStorage.removeItem('byu-stadium-session');status('Session ended. Scan the current QR code or reopen the host link.');closePeers()}else status('Reconnecting to stadium…')}finally{polling=false;if(!stopped)pollTimer=setTimeout(poll,role==='guest'&&!activity?4000:role==='reaction'?2500:1500)}
+ }catch(e){connected=false;if(e.status===401||e.status===410){stopped=true;sessionStorage.removeItem('byu-stadium-session');status(role==='guest'?'Session ended. Scan the current QR code.':'Reconnecting stadium…');closePeers();session=null;if(role!=='guest')setTimeout(()=>initialize(role==='host'?'control':role),2000)}else status('Reconnecting to stadium…')}finally{polling=false;if(!stopped)pollTimer=setTimeout(poll,role==='guest'&&!activity?4000:role==='reaction'?2500:1500)}
 }
 function waitICE(pc){if(pc.iceGatheringState==='complete')return Promise.resolve();return new Promise(resolve=>{const done=()=>{pc.removeEventListener('icegatheringstatechange',onChange);clearTimeout(timer);resolve()};const onChange=()=>{if(pc.iceGatheringState==='complete')done()};const timer=setTimeout(done,5000);pc.addEventListener('icegatheringstatechange',onChange)})}
 function rtc(){return new RTCPeerConnection({iceServers:[]})} // Home Wi-Fi direct connection; TURN is intentionally not configured.
