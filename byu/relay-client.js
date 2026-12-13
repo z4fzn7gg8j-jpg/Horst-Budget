@@ -4,7 +4,7 @@
 const cfg=window.BYU_RELAY_CONFIG||{},listeners=new Set(),peers=new Map();let uploadPeer=null,uploadChannel=null;
 let retryMedia=null,deviceTimer=null,mediaOfferBusy=false;let role='',session=null,pollTimer=null,scoreTimer=null,stopped=false,cursor=0,activity=null,guestPeer=null,guestChannel=null,guestStream=null,lastHeartbeat=0,sendChain=Promise.resolve(),polling=false,connected=false,joinTask=null;
 const emit=m=>{for(const cb of listeners)try{cb(m)}catch(e){console.warn('BYU listener failed',e.message)}};
-function status(msg){const a=document.getElementById('connection');if(a)a.textContent=msg;const b=document.getElementById('guestConnection');if(b)b.textContent=msg;const c=document.getElementById('camStatus');if(c)c.textContent=msg;emit({type:'status',connected,message:msg})}
+function status(msg){const projectorStatus=document.getElementById('projectorConnection');if(projectorStatus){projectorStatus.textContent=msg;projectorStatus.hidden=connected&&!!document.querySelector('.joinQR img')?.getAttribute('src')}const a=document.getElementById('connection');if(a)a.textContent=msg;const b=document.getElementById('guestConnection');if(b)b.textContent=msg;const c=document.getElementById('camStatus');if(c)c.textContent=msg;emit({type:'status',connected,message:msg})}
 function parse(v){try{return JSON.parse(v)}catch{return null}}
 function saved(){return parse(sessionStorage.getItem('byu-stadium-session'))}
 function stash(v){session=v;sessionStorage.setItem('byu-stadium-session',JSON.stringify(v))}
@@ -17,9 +17,8 @@ async function request(op,body={},hostJwt=null){
  let a=await res.json();if(!res.ok){let e=Error(a.error||'Stadium connection failed');e.status=res.status;throw e}return a;
 }
 function urlFor(which,token){const url=new URL('/byu/',location.origin);url.searchParams.set('view',which);url.hash=(which==='guest'?'invite':which==='reaction'?'reaction':'projector')+'='+encodeURIComponent(token);return url.toString()}
-function refreshQR(){const img=document.querySelector('.joinQR img'),box=document.querySelector('.joinQR');if(!img||!box)return;if(!session?.invite||typeof qrcode!=='function'){img.removeAttribute('src');box.hidden=true;return}
- const code=qrcode(0,'M');code.addData(urlFor('guest',session.invite),'Byte');code.make();img.src=code.createDataURL(4,16);box.hidden=false;
-}
+function qrReady(){return connected&&!!session?.invite&&!!document.querySelector('.joinQR img')?.getAttribute('src')}
+function refreshQR(){const img=document.querySelector('.joinQR img'),box=document.querySelector('.joinQR');if(!img||!box)return false;const info=document.getElementById('projectorConnection');if(!connected||!session?.invite||typeof qrcode!=='function'){img.removeAttribute('src');box.hidden=true;if(info){info.hidden=false;info.textContent=!connected?'Projector is not connected to the stadium.':!session?.invite?'No guest invitation available. Reopen the connected projector link from Command Center.':'QR generator unavailable. Reload this page.'}return false}try{const code=qrcode(0,'M');code.addData(urlFor('guest',session.invite),'Byte');code.make();img.src=code.createDataURL(6,24);if(info)info.hidden=true;return true}catch(e){img.removeAttribute('src');box.hidden=true;if(info){info.hidden=false;info.textContent='Could not generate guest QR code. Reload the projector.'}return false}}
 function links(){refreshQR();const r=document.getElementById('wirelessReactionLink');if(r&&session?.reaction){r.href=urlFor('reaction',session.reaction);r.hidden=false}const a=document.getElementById('wirelessProjectorLink');if(a&&session?.projector){a.href=urlFor('projector',session.projector);a.hidden=false}const b=document.getElementById('wirelessGuestLink');if(b&&session?.invite){b.href=urlFor('guest',session.invite);b.hidden=false}}
 async function initialize(r){
  role=r==='control'?'host':r==='camera'?'guest':r;
@@ -74,6 +73,6 @@ function frame(a,jpeg){heartbeat(a);if(guestChannel?.readyState==='open'&&guestC
 function finish(a){clearTimeout(retryMedia);if(!activity||activity.id!==a.id)return;heartbeat(a,true);queue('score',{payload:a}).then(()=>{clearTimeout(scoreTimer);refreshScores()}).catch(()=>{});activity=null;const old=guestPeer;setTimeout(()=>{if(guestPeer===old){old?.close();guestPeer=null;guestChannel=null}},5000)}
 function leave(a){clearTimeout(retryMedia);guestStream=null;if(a&&connected)send({type:'leave',id:a.id}).catch(()=>{});activity=null;guestPeer?.close();guestPeer=null;guestChannel=null}
 function shutdown(){clearTimeout(retryMedia);clearInterval(deviceTimer);stopped=true;connected=false;clearTimeout(pollTimer);clearTimeout(scoreTimer);closePeers()}
-window.ByuRelay={initialize,subscribe:cb=>{listeners.add(cb);return()=>listeners.delete(cb)},send,openUpload,begin,heartbeat,frame,finish,leave,startReaction,stopReaction,ready:()=>connected,configured:()=>!!cfg.enabled,refreshScores,refreshQR,close:async()=>{await request('close');shutdown();sessionStorage.removeItem('byu-stadium-session')},shutdown};
+window.ByuRelay={initialize,subscribe:cb=>{listeners.add(cb);return()=>listeners.delete(cb)},send,openUpload,begin,heartbeat,frame,finish,leave,startReaction,stopReaction,ready:()=>connected,qrReady,configured:()=>!!cfg.enabled,refreshScores,refreshQR,close:async()=>{await request('close');shutdown();sessionStorage.removeItem('byu-stadium-session')},shutdown};
 window.addEventListener('pagehide',()=>{if(role==='reaction')stopReaction();else if(activity)leave(activity);shutdown()});
 })();
