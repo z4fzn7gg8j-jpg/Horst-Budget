@@ -24,7 +24,11 @@ export default async (req,context)=>{
   const raw=await req.text();if(raw.length>2048)return reply(413,{error:'Request too large'});
   const {role}=JSON.parse(raw);if(!['host','projector','reaction'].includes(role))return reply(400,{error:'Invalid stadium page'});
   const hex=createHmac('sha256',secret).update('network:'+n).digest('hex').slice(0,32);
-  const id=hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20,32);
+  let id=hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20,32);
+  // Both known home-device network identities use the same stadium.
+  // Other networks remain in separate rooms; never trust a browser-provided network ID.
+  try{const home=JSON.parse(process.env.BYU_HOME_NETWORK_ALIASES||'{}');if(Array.isArray(home.aliases)&&home.aliases.includes(id)&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(home.primary))id=home.primary}catch{}
+
   const timestamp=Math.floor(Date.now()/1000);
   const proof=createHmac('sha256',secret).update('open:'+id+':'+role+':'+timestamp).digest('hex');
   const res=await fetch(endpoint,{method:'POST',headers:{apikey:publishableKey,'Content-Type':'application/json'},body:JSON.stringify({op:'open',role,network:id,timestamp,proof}),signal:AbortSignal.timeout(8000)});
