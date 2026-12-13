@@ -1,12 +1,27 @@
 (function(){'use strict';
 const themes={
- 'Cougar Cam':{key:'cougar',title:'COUGAR CAM',tag:'RISE & SHOUT',icons:['✦','✧','✦','✧'],count:6},
- 'Cosmo Dance Cam':{key:'dance',title:'COSMO DANCE CAM',tag:'SHOW YOUR MOVES!',icons:['♫','♪','✦','♬'],count:14},
- 'Cougar Kiss Cam':{key:'kiss',title:'KISS CAM',tag:'COUGAR LOVE',icons:['💋','♥','💋','♡'],count:10},
- 'Roar Cam':{key:'roar',title:'ROAR CAM',tag:'LET’S HEAR YOU!',icons:['⚡','✦','⚡','✧'],count:12},
- 'Cougar Flex Cam':{key:'flex',title:'FLEX CAM',tag:'COUGAR POWER',icons:['⚡','💪','✦','⚡'],count:12}
+ 'Cougar Cam':{key:'cougar',title:'COUGAR CAM',tag:'RISE & SHOUT',photo:'IMG_0818.webp',pos:'50% 47%',motif:'Y',small:'COUGAR NATION'},
+ 'Cosmo Dance Cam':{key:'dance',title:'COSMO DANCE CAM',tag:'SHOW YOUR MOVES!',photo:'IMG_0815.webp',pos:'48% 40%',motif:'♫',small:'DANCE FLOOR'},
+ 'Cougar Kiss Cam':{key:'kiss',title:'KISS CAM',tag:'COUGAR LOVE',photo:'cosmo-rose.webp',pos:'50% 30%',motif:'♥',small:'LOVE IN THE STADIUM'},
+ 'Roar Cam':{key:'roar',title:'ROAR CAM',tag:'LET’S HEAR YOU!',photo:'IMG_0820.webp',pos:'50% 44%',motif:'⚡',small:'MAKE SOME NOISE'},
+ 'Cougar Flex Cam':{key:'flex',title:'FLEX CAM',tag:'COUGAR POWER',photo:'IMG_0819.webp',pos:'63% 43%',motif:'✦',small:'SHOW YOUR STRENGTH'}
 };
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e}
-function vector(layer,t){const ns='http://www.w3.org/2000/svg';function shape(parent,tag,attrs){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);parent.append(e);return e}const art=shape(layer,'svg',{viewBox:'0 0 1000 562',preserveAspectRatio:'none',class:'cam-broadcast-art'});const col={cougar:'#a9d7ff',kiss:'#ff9cc7',dance:'#9ceaff',roar:'#f8dc81',flex:'#ffe17b'}[t.key];for(const tr of ['','translate(1000 562) rotate(180)']){const g=shape(art,'g',{transform:tr});shape(g,'path',{d:'M0 0 H285 L250 14 H100 L18 96 V205 L0 240 Z',fill:col});shape(g,'path',{d:'M6 6 H230 L207 15 H94 L10 99 Z',fill:'#fff'});shape(g,'path',{d:'M0 265 L22 240 V380 L0 402 Z',fill:col,opacity:'.65'});shape(g,'path',{d:'M0 0 H130 L0 130 Z',fill:'#003da5',opacity:'.75'})}if(t.key==='kiss'){for(let i=0;i<10;i++){const g=shape(art,'g',{class:'cam-lip-art',transform:'translate('+((i*237+45)%880+40)+' '+((i*137+36)%430+40)+') rotate('+((i%2?1:-1)*25)+') scale('+(.55+(i%3)*.22)+')'});g.style.animationDelay=(-i*.6)+'s';shape(g,'path',{d:'M-40 0 Q-22 -23 -7 -13 Q0 -7 7 -13 Q23 -25 40 0 Q20 25 0 20 Q-22 25 -40 0 Z',fill:i%2?'#ff3165':'#ff8bbb',stroke:'#ffcee2','stroke-width':'2'});shape(g,'path',{d:'M-35 0 Q0 -2 35 0 Q0 9 -35 0',fill:'#72143d'})}}else if(t.key==='cougar'){const g=shape(art,'g',{transform:'translate(855 480)'});shape(g,'ellipse',{rx:70,ry:39,fill:'#003da5',stroke:'#fff','stroke-width':'5'});const y=shape(g,'text',{x:0,y:23,'text-anchor':'middle','font-size':'64','font-weight':'900','font-family':'Georgia',fill:'white'});y.textContent='Y'}else if(t.key==='flex'||t.key==='roar'){const g=shape(art,'g',{transform:'translate(785 30)',class:'cam-zap'});shape(g,'path',{d:'M110 0 L0 155 H60 L22 250 L180 82 H100 Z',fill:col,opacity:'.85'})}else if(t.key==='dance'){for(let i=0;i<5;i++)shape(art,'rect',{x:20+i*16,y:490,width:10,height:55,rx:3,fill:col,class:'cam-equalizer',style:'animation-delay:'+(-i*.2)+'s'})}return art}
-function frame(media,kind,compact=false){if(!media)return null;const t=themes[kind]||themes['Cougar Cam'];const existing=media.closest('.byu-cam-frame');if(existing)return existing;const wrap=el('div','byu-cam-frame cam-'+t.key+(compact?' cam-compact':''));wrap.dataset.cameraKind=kind;const stage=el('div','cam-stage');const top=el('div','cam-top');const logo=el('img','cam-logo');logo.src='/byu/assets/IMG_0806.webp';logo.alt='BYU';top.append(logo,el('span','cam-name',t.title),el('span','cam-live','● LIVE'));const bottom=el('div','cam-bottom',t.tag);const layer=el('div','cam-particles');layer.setAttribute('aria-hidden','true');vector(layer,t);for(let i=0;i<t.count;i++){const particle=el('i','cam-particle',t.icons[i%t.icons.length]);particle.style.setProperty('--x',((i*37+9)%94+3)+'%');particle.style.setProperty('--y',((i*29+13)%85+7)+'%');particle.style.setProperty('--delay',(-i*.42)+'s');particle.style.setProperty('--duration',(3+i%5*.7)+'s');particle.style.setProperty('--turn',((i%2?-1:1)*(15+i%4*9))+'deg');layer.append(particle)}if(t.key==='dance'){for(let i=0;i<3;i++)layer.append(el('b','cam-beam beam-'+i))}if(t.key==='roar'){for(let i=0;i<3;i++)layer.append(el('b','cam-wave wave-'+i));const claw=el('div','cam-claws');claw.append(el('i'),el('i'),el('i'));layer.append(claw)}if(t.key==='flex'){layer.append(el('div','cam-burst'));layer.append(el('span','cam-power','POWER!'))}const parent=media.parentNode;parent.insertBefore(wrap,media);stage.append(media,layer);wrap.append(top,stage,bottom);return wrap}
+function fit(media,wrap){const sync=()=>{const w=media.videoWidth||media.naturalWidth,h=media.videoHeight||media.naturalHeight;if(w>0&&h>0)wrap.style.setProperty('--cam-ratio',String(w/h))};for(const event of ['loadedmetadata','loadeddata','resize','load'])media.addEventListener(event,sync);sync()}
+function frame(media,kind,compact=false){
+ if(!media)return null;
+ const existing=media.closest('.byu-cam-frame');if(existing)return existing;
+ const t=themes[kind]||themes['Cougar Cam'];
+ const wrap=el('div','byu-cam-frame cam-photo-frame cam-'+t.key+(compact?' cam-compact':''));
+ wrap.dataset.cameraKind=kind;
+ const stage=el('div','cam-stage'),top=el('div','cam-top'),hero=el('img','cam-hero'),copy=el('div','cam-copy'),logo=el('img','cam-logo');
+ hero.src='/byu/assets/'+t.photo;hero.alt='';hero.style.objectPosition=t.pos;
+ logo.src='/byu/assets/IMG_0806.webp';logo.alt='BYU';
+ const kicker=el('div','cam-kicker');kicker.append(logo,el('span','cam-small',t.small),el('span','cam-live','● LIVE'));
+ copy.append(kicker,el('div','cam-name',t.title));top.append(hero,copy);
+ const bottom=el('div','cam-bottom');bottom.append(el('span','cam-motif',t.motif),el('span','cam-tag',t.tag),el('span','cam-motif',t.motif));
+ const layer=el('div','cam-edge');layer.setAttribute('aria-hidden','true');
+ for(let i=0;i<4;i++)layer.append(el('b','cam-corner corner-'+i));
+ const parent=media.parentNode;parent.insertBefore(wrap,media);stage.append(media,layer);wrap.append(top,stage,bottom);fit(media,wrap);return wrap
+}
 window.ByuCamFrames={frame,themes};})();
