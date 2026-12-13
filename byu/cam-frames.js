@@ -1,0 +1,11 @@
+(function(){'use strict';
+const themes={
+ 'Cougar Cam':{key:'cougar',title:'COUGAR CAM',tag:'RISE & SHOUT',icons:['✦','✧','✦','✧'],count:10},
+ 'Cosmo Dance Cam':{key:'dance',title:'COSMO DANCE CAM',tag:'SHOW YOUR MOVES!',icons:['♫','♪','✦','♬'],count:14},
+ 'Cougar Kiss Cam':{key:'kiss',title:'KISS CAM',tag:'COUGAR LOVE',icons:['💋','♥','💋','♡'],count:18},
+ 'Roar Cam':{key:'roar',title:'ROAR CAM',tag:'LET’S HEAR YOU!',icons:['⚡','✦','⚡','✧'],count:12},
+ 'Cougar Flex Cam':{key:'flex',title:'FLEX CAM',tag:'COUGAR POWER',icons:['⚡','💪','✦','⚡'],count:12}
+};
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e}
+function frame(media,kind,compact=false){if(!media)return null;const t=themes[kind]||themes['Cougar Cam'];const existing=media.closest('.byu-cam-frame');if(existing)return existing;const wrap=el('div','byu-cam-frame cam-'+t.key+(compact?' cam-compact':''));wrap.dataset.cameraKind=kind;const stage=el('div','cam-stage');const top=el('div','cam-top');const logo=el('img','cam-logo');logo.src='/byu/assets/IMG_0806.webp';logo.alt='BYU';top.append(logo,el('span','cam-name',t.title),el('span','cam-live','● LIVE'));const bottom=el('div','cam-bottom',t.tag);const layer=el('div','cam-particles');layer.setAttribute('aria-hidden','true');for(let i=0;i<t.count;i++){const particle=el('i','cam-particle',t.icons[i%t.icons.length]);particle.style.setProperty('--x',((i*37+9)%94+3)+'%');particle.style.setProperty('--y',((i*29+13)%85+7)+'%');particle.style.setProperty('--delay',(-i*.42)+'s');particle.style.setProperty('--duration',(3+i%5*.7)+'s');particle.style.setProperty('--turn',((i%2?-1:1)*(15+i%4*9))+'deg');layer.append(particle)}if(t.key==='dance'){for(let i=0;i<3;i++)layer.append(el('b','cam-beam beam-'+i))}if(t.key==='roar'){for(let i=0;i<3;i++)layer.append(el('b','cam-wave wave-'+i));const claw=el('div','cam-claws');claw.append(el('i'),el('i'),el('i'));layer.append(claw)}if(t.key==='flex'){layer.append(el('div','cam-burst'));layer.append(el('span','cam-power','POWER!'))}const parent=media.parentNode;parent.insertBefore(wrap,media);stage.append(media,layer);wrap.append(top,stage,bottom);return wrap}
+window.ByuCamFrames={frame,themes};})();
