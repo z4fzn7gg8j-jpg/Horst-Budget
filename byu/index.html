@@ -57,9 +57,9 @@
 .fan-tile:has(.cam-photo-frame){width:100%;background:transparent;border:0;align-items:center}
 .byu-cam-frame.cam-photo-frame .cam-stage{position:relative;box-sizing:border-box;width:100%;height:auto;aspect-ratio:var(--cam-ratio);max-height:none;min-height:0;flex:0 0 auto;display:block;background:#001538;border:0;border-radius:0;overflow:hidden;box-shadow:none}
 .byu-cam-frame.cam-photo-frame .cam-stage>video,.byu-cam-frame.cam-photo-frame .cam-stage>img.spectator-frame{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;max-width:none;max-height:none;object-fit:contain;object-position:center;transform:none;aspect-ratio:auto}
-.byu-cam-frame.cam-photo-frame .cam-top{display:flex;justify-content:flex-start;align-items:stretch;gap:0;padding:0;min-height:clamp(44px,14cqw,96px);background:linear-gradient(120deg,var(--cam-dark),var(--cam-bg) 85%);border-bottom:2px solid var(--cam-accent);overflow:hidden;box-shadow:none;flex-shrink:0}
+.byu-cam-frame.cam-photo-frame .cam-top{display:flex;justify-content:flex-start;align-items:stretch;gap:0;padding:0;height:clamp(44px,19cqw,96px);min-height:0;background:linear-gradient(120deg,var(--cam-dark),var(--cam-bg) 85%);border-bottom:2px solid var(--cam-accent);overflow:hidden;box-shadow:none;flex-shrink:0}
 .cam-photo-frame .cam-top:after{display:none}
-.cam-photo-frame .cam-hero{width:36%;max-width:180px;min-width:0;align-self:stretch;object-fit:cover;clip-path:polygon(0 0,100% 0,83% 100%,0 100%);background:var(--cam-dark);flex-shrink:0}
+.cam-photo-frame .cam-hero{width:36%;height:100%;max-width:180px;min-width:0;align-self:stretch;object-fit:cover;clip-path:polygon(0 0,100% 0,83% 100%,0 100%);background:var(--cam-dark);flex-shrink:0}
 .cam-photo-frame .cam-copy{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:5px 6px 5px 0;gap:3px}
 .cam-photo-frame .cam-kicker{display:flex;gap:4px;align-items:center;justify-content:flex-start;max-width:100%;width:100%;min-width:0}
 .cam-photo-frame .cam-logo{height:clamp(10px,3.5cqw,20px);width:clamp(18px,6cqw,37px);object-fit:contain;flex:none}
