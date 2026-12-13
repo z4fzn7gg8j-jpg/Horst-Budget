@@ -1,27 +1,29 @@
 (function(){'use strict';
 const themes={
- 'Cougar Cam':{key:'cougar',title:'COUGAR CAM',tag:'RISE & SHOUT',photo:'IMG_0818.webp',pos:'50% 47%',motif:'Y',small:'COUGAR NATION'},
- 'Cosmo Dance Cam':{key:'dance',title:'COSMO DANCE CAM',tag:'SHOW YOUR MOVES!',photo:'IMG_0815.webp',pos:'48% 40%',motif:'♫',small:'DANCE FLOOR'},
- 'Cougar Kiss Cam':{key:'kiss',title:'KISS CAM',tag:'COUGAR LOVE',photo:'cosmo-rose.webp',pos:'50% 30%',motif:'♥',small:'LOVE IN THE STADIUM'},
- 'Roar Cam':{key:'roar',title:'ROAR CAM',tag:'LET’S HEAR YOU!',photo:'IMG_0820.webp',pos:'50% 44%',motif:'⚡',small:'MAKE SOME NOISE'},
- 'Cougar Flex Cam':{key:'flex',title:'FLEX CAM',tag:'COUGAR POWER',photo:'IMG_0819.webp',pos:'63% 43%',motif:'✦',small:'SHOW YOUR STRENGTH'}
+ 'Cougar Cam':{key:'cougar',title:'COUGAR CAM',tag:'RISE & SHOUT',photo:'IMG_0818.webp',size:[900,506],crop:[112,15,498,491],outline:'285,22 321,23 330,40 325,74 307,105 322,108 340,137 370,140 393,128 436,132 479,143 522,151 554,143 578,156 574,180 558,198 551,233 559,275 547,306 567,342 586,390 594,449 580,506 181,506 159,474 145,422 122,373 117,330 135,276 152,235 165,197 182,165 208,139 225,101 244,78 265,53',icons:['Y','✦','✧']},
+ 'Cosmo Dance Cam':{key:'dance',title:'COSMO DANCE CAM',tag:'SHOW YOUR MOVES!',photo:'IMG_0815.webp',size:[908,1000],crop:[175,203,562,797],outline:'279,278 303,254 336,239 374,229 402,223 420,203 440,208 457,230 460,258 449,282 454,319 468,345 490,333 514,304 546,285 566,291 577,311 580,344 594,384 610,421 626,441 638,467 624,488 612,515 638,586 657,637 670,666 693,694 702,730 689,765 706,795 728,838 736,876 726,916 707,963 676,1000 533,1000 519,956 484,929 442,908 398,892 357,880 322,863 289,838 262,810 243,789 248,763 278,748 310,731 350,710 384,696 371,655 350,603 327,570 310,544 283,572 246,595 212,606 191,589 184,555 183,511 188,468 198,441 222,423 241,422 262,436 281,440 307,426 329,414 322,392 306,368 290,337 275,313 271,291',icons:['♫','♪','✦','♬']},
+ 'Cougar Kiss Cam':{key:'kiss',title:'KISS CAM',tag:'COUGAR LOVE',photo:'cosmo-rose.webp',size:[96,144],crop:[0,0,96,144],outline:'24,16 30,10 37,9 44,7 51,6 56,2 61,5 63,13 58,20 61,29 65,35 76,34 78,31 86,31 89,39 84,43 76,42 72,46 84,49 91,57 91,67 89,75 94,86 94,105 90,119 82,133 83,144 14,144 13,132 8,122 4,110 4,94 9,78 11,64 16,53 23,48 24,39 20,31 20,23',icons:['♥','♡','♥','✦']},
+ 'Roar Cam':{key:'roar',title:'ROAR CAM',tag:'LET’S HEAR YOU!',photo:'IMG_0820.webp',size:[1500,1000],crop:[430,60,733,940],outline:'440,204 455,176 477,172 487,184 562,82 580,74 593,86 587,99 504,198 516,223 532,235 554,267 584,309 618,350 652,398 690,418 713,371 705,352 706,333 725,317 761,314 798,319 834,329 856,317 880,326 893,343 885,367 879,390 897,421 921,408 947,374 979,325 1007,269 1033,229 1030,208 1041,184 1058,171 1080,179 982,91 960,85 952,68 966,61 983,69 1090,177 1116,172 1133,183 1140,205 1129,231 1133,273 1119,325 1100,376 1075,428 1045,469 1013,500 977,521 947,522 929,538 912,597 913,666 926,724 928,773 944,843 958,1000 663,1000 669,923 677,844 681,779 693,718 686,657 688,591 669,539 633,529 604,511 569,482 540,444 515,403 495,359 476,313 461,263',icons:['⚡','✦','⚡']},
+ 'Cougar Flex Cam':{key:'flex',title:'FLEX CAM',tag:'COUGAR POWER',photo:'IMG_0819.webp',size:[900,506],crop:[282,57,515,449],outline:'285,80 299,68 314,64 334,62 350,65 361,81 356,105 343,117 357,149 379,187 403,218 430,236 461,247 472,225 471,209 483,188 489,168 505,158 522,149 539,125 568,109 600,103 626,97 644,100 652,113 651,134 640,151 646,178 639,204 655,226 678,236 709,248 727,265 732,295 752,318 773,341 790,369 797,399 792,426 783,441 780,477 765,506 493,506 477,471 467,423 459,382 444,349 414,325 388,296 365,266 346,231 332,198 317,161 310,134 295,117 284,101',icons:['⚡','✦','⚡']}
 };
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e}
-function fit(media,wrap){const sync=()=>{const w=media.videoWidth||media.naturalWidth,h=media.videoHeight||media.naturalHeight;if(w>0&&h>0)wrap.style.setProperty('--cam-ratio',String(w/h))};for(const event of ['loadedmetadata','loadeddata','resize','load'])media.addEventListener(event,sync);sync()}
+const NS='http://www.w3.org/2000/svg';let count=0;
+function svg(tag,attrs){const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e}
+function mascot(t){const id='cam-cut-'+(++count),art=svg('svg',{viewBox:t.crop.join(' '),class:'cam-cutout',preserveAspectRatio:'xMidYMid meet','aria-hidden':'true'});const defs=svg('defs',{}),clip=svg('clipPath',{id,clipPathUnits:'userSpaceOnUse'});clip.append(svg('polygon',{points:t.outline}));defs.append(clip);const photo=svg('image',{href:'/byu/assets/'+t.photo,x:0,y:0,width:t.size[0],height:t.size[1],preserveAspectRatio:'none','clip-path':'url(#'+id+')'});art.append(defs,photo);return art}
+function fit(media,wrap){const sync=()=>{const w=media.videoWidth||media.naturalWidth,h=media.videoHeight||media.naturalHeight;if(w>0&&h>0){wrap.style.setProperty('--cam-ratio',String(w/h));wrap.dataset.portrait=w<h?'true':'false'}wrap.dataset.ready=(media.tagName==='VIDEO'?media.readyState>=2:!!media.naturalWidth)?'true':'false'};for(const event of ['loadedmetadata','loadeddata','resize','load','playing','emptied','ended'])media.addEventListener(event,sync);sync()}
 function frame(media,kind,compact=false){
- if(!media)return null;
- const existing=media.closest('.byu-cam-frame');if(existing)return existing;
- const t=themes[kind]||themes['Cougar Cam'];
- const wrap=el('div','byu-cam-frame cam-photo-frame cam-'+t.key+(compact?' cam-compact':''));
- wrap.dataset.cameraKind=kind;
- const stage=el('div','cam-stage'),top=el('div','cam-top'),hero=el('img','cam-hero'),copy=el('div','cam-copy'),logo=el('img','cam-logo');
- hero.src='/byu/assets/'+t.photo;hero.alt='';hero.style.objectPosition=t.pos;
- logo.src='/byu/assets/IMG_0806.webp';logo.alt='BYU';
- const kicker=el('div','cam-kicker');kicker.append(logo,el('span','cam-small',t.small),el('span','cam-live','● LIVE'));
- copy.append(kicker,el('div','cam-name',t.title));top.append(hero,copy);
- const bottom=el('div','cam-bottom');bottom.append(el('span','cam-motif',t.motif),el('span','cam-tag',t.tag),el('span','cam-motif',t.motif));
- const layer=el('div','cam-edge');layer.setAttribute('aria-hidden','true');
- for(let i=0;i<4;i++)layer.append(el('b','cam-corner corner-'+i));
- const parent=media.parentNode;parent.insertBefore(wrap,media);stage.append(media,layer);wrap.append(top,stage,bottom);fit(media,wrap);return wrap
+ if(!media)return null;const existing=media.closest('.byu-cam-frame');if(existing)return existing;
+ const t=themes[kind]||themes['Cougar Cam'],wrap=el('div','byu-cam-frame cam-cut-frame cam-'+t.key+(compact?' cam-compact':''));
+ wrap.dataset.cameraKind=kind;const stage=el('div','cam-stage'),title=el('div','cam-cut-title'),logo=el('img','cam-logo');
+ logo.src='/byu/assets/IMG_0806.webp';logo.alt='BYU';title.append(logo,el('span','cam-name',t.title),el('span','cam-live','● LIVE'));
+ const ribbon=el('div','cam-cut-ribbon',t.tag),edge=el('div','cam-edge-art'),hero=el('div','cam-cut-hero'),fx=el('div','cam-cut-fx');
+ edge.setAttribute('aria-hidden','true');hero.setAttribute('aria-hidden','true');fx.setAttribute('aria-hidden','true');
+ hero.append(mascot(t));
+ for(let i=0;i<6;i++){const f=el('span','cam-fx-mark',t.icons[i%t.icons.length]);f.style.setProperty('--i',i);fx.append(f)}
+ if(t.key==='dance'){const eq=el('div','cam-eq');for(let i=0;i<6;i++){const bar=el('b');bar.style.setProperty('--i',i);eq.append(bar)}fx.append(eq)}
+ if(t.key==='roar')for(let i=0;i<3;i++){const ring=el('b','cam-roar-ring');ring.style.setProperty('--i',i);fx.append(ring)}
+ if(t.key==='flex'||t.key==='cougar'){const bolt=el('div','cam-slash');bolt.append(el('b'),el('b'),el('b'));fx.append(bolt)}
+ const waiting=el('div','cam-waiting','CAMERA STANDBY');
+ const parent=media.parentNode;parent.insertBefore(wrap,media);stage.append(media,waiting,edge);wrap.append(stage,fx,hero,title,ribbon);fit(media,wrap);return wrap
 }
 window.ByuCamFrames={frame,themes};})();

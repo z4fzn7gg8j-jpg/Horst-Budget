@@ -46,46 +46,63 @@
 .byu-cam-frame .cam-stage>video,.byu-cam-frame .cam-stage>img.spectator-frame{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;max-width:none;max-height:none;aspect-ratio:auto;object-fit:contain;object-position:center;transform:none;border:0;margin:0;background:#001538}
 .byu-cam-frame .cam-stage>.cam-particles{position:absolute;inset:0;z-index:1;pointer-events:none}
 
-/* Photo-driven Fan Cam: the live picture defines the frame, not the viewport. */
-.byu-cam-frame.cam-photo-frame{--cam-ratio:1.333333;--cam-height:55vh;--cam-accent:#93ceff;--cam-bg:#003da5;--cam-dark:#081a38;--cam-highlight:#fff;box-sizing:border-box;width:min(100%,calc(var(--cam-ratio) * var(--cam-height) + 6px));max-width:100%;min-width:0;flex:0 0 auto;align-self:center;margin:0 auto;border:3px solid var(--cam-accent);border-radius:9px;background:var(--cam-dark);box-shadow:0 0 20px color-mix(in srgb,var(--cam-accent) 40%,transparent);overflow:hidden;container-type:inline-size}
-#scene>.byu-cam-frame.cam-photo-frame{--cam-height:49vh;width:min(94%,calc(var(--cam-ratio) * var(--cam-height) + 6px));flex-shrink:0}
-#scene:has(.roar-game-hud)>.byu-cam-frame.cam-photo-frame{--cam-height:30vh;width:min(94%,calc(var(--cam-ratio) * var(--cam-height) + 6px))}
-.roar-camera>.byu-cam-frame.cam-photo-frame{--cam-height:53vh;max-width:100%}
-.fan-tile>.byu-cam-frame.cam-photo-frame{--cam-height:20vh;width:min(100%,calc(var(--cam-ratio) * var(--cam-height) + 6px));border:2px solid var(--cam-accent);border-radius:7px}
-.fan-grid[data-count="2"] .byu-cam-frame.cam-photo-frame{--cam-height:33vh}
-.fan-grid:has(.cam-photo-frame){align-items:start;justify-items:center}
-.fan-tile:has(.cam-photo-frame){width:100%;background:transparent;border:0;align-items:center}
-.byu-cam-frame.cam-photo-frame .cam-stage{position:relative;box-sizing:border-box;width:100%;height:auto;aspect-ratio:var(--cam-ratio);max-height:none;min-height:0;flex:0 0 auto;display:block;background:#001538;border:0;border-radius:0;overflow:hidden;box-shadow:none}
-.byu-cam-frame.cam-photo-frame .cam-stage>video,.byu-cam-frame.cam-photo-frame .cam-stage>img.spectator-frame{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;max-width:none;max-height:none;object-fit:contain;object-position:center;transform:none;aspect-ratio:auto}
-.byu-cam-frame.cam-photo-frame .cam-top{display:flex;justify-content:flex-start;align-items:stretch;gap:0;padding:0;height:clamp(44px,19cqw,96px);min-height:0;background:linear-gradient(120deg,var(--cam-dark),var(--cam-bg) 85%);border-bottom:2px solid var(--cam-accent);overflow:hidden;box-shadow:none;flex-shrink:0}
-.cam-photo-frame .cam-top:after{display:none}
-.cam-photo-frame .cam-hero{width:36%;height:100%;max-width:180px;min-width:0;align-self:stretch;object-fit:cover;clip-path:polygon(0 0,100% 0,83% 100%,0 100%);background:var(--cam-dark);flex-shrink:0}
-.cam-photo-frame .cam-copy{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:5px 6px 5px 0;gap:3px}
-.cam-photo-frame .cam-kicker{display:flex;gap:4px;align-items:center;justify-content:flex-start;max-width:100%;width:100%;min-width:0}
-.cam-photo-frame .cam-logo{height:clamp(10px,3.5cqw,20px);width:clamp(18px,6cqw,37px);object-fit:contain;flex:none}
-.cam-photo-frame .cam-small{font-size:clamp(6px,1.65cqw,11px);letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--cam-accent);font-weight:900;flex:1}
-.cam-photo-frame .cam-live{padding:2px 4px;font-size:clamp(6px,1.7cqw,11px);background:#b52140;color:white;flex:none}
-.cam-photo-frame .cam-name{font-size:clamp(11px,4.6cqw,32px);font-weight:1000;font-style:italic;line-height:1.05;letter-spacing:.015em;text-align:left;overflow-wrap:normal;flex:none}
-.byu-cam-frame.cam-photo-frame .cam-bottom{display:flex;gap:4px;justify-content:space-between;align-items:center;flex:none;min-height:22px;padding:4px 8px;border-top:2px solid var(--cam-accent);background:linear-gradient(100deg,var(--cam-bg),var(--cam-dark),var(--cam-bg));color:white;letter-spacing:.07em;font-size:clamp(9px,2.7cqw,18px);box-shadow:none}
-.cam-photo-frame .cam-tag{text-align:center;font-weight:950;flex:1;line-height:1.1}
-.cam-photo-frame .cam-motif{color:var(--cam-accent);font-size:clamp(11px,4cqw,24px);line-height:1;flex:none;text-shadow:0 0 12px var(--cam-accent);animation:cam-edge-pulse 2s ease-in-out infinite}
-.cam-photo-frame .cam-edge{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
-.cam-photo-frame .cam-corner{position:absolute;width:12%;height:12%;border-style:solid;border-color:var(--cam-accent);border-width:0;opacity:.9;filter:drop-shadow(0 0 4px var(--cam-accent));animation:cam-edge-pulse 2.4s ease-in-out infinite}
-.cam-photo-frame .corner-0{top:0;left:0;border-top-width:3px;border-left-width:3px}
-.cam-photo-frame .corner-1{top:0;right:0;border-top-width:3px;border-right-width:3px;animation-delay:-.6s}
-.cam-photo-frame .corner-2{bottom:0;right:0;border-bottom-width:3px;border-right-width:3px;animation-delay:-1.2s}
-.cam-photo-frame .corner-3{bottom:0;left:0;border-bottom-width:3px;border-left-width:3px;animation-delay:-1.8s}
-.cam-photo-frame.cam-dance{--cam-accent:#7cf8f5;--cam-bg:#442b9b;--cam-dark:#0b1646}
-.cam-photo-frame.cam-kiss{--cam-accent:#ff8cb9;--cam-bg:#ad245d;--cam-dark:#390e3b}
-.cam-photo-frame.cam-roar{--cam-accent:#ffd978;--cam-bg:#164ca1;--cam-dark:#08172f}
-.cam-photo-frame.cam-flex{--cam-accent:#ffdf86;--cam-bg:#003da5;--cam-dark:#101521}
-.cam-photo-frame.cam-kiss .cam-corner{border-radius:12px}
-.cam-photo-frame.cam-dance .cam-corner{border-style:double}
-.cam-photo-frame.cam-flex .cam-corner{border-style:solid;transform:skew(-7deg)}
-@keyframes cam-edge-pulse{0%,100%{opacity:.65}50%{opacity:1}}
-@media(prefers-reduced-motion:reduce){.cam-photo-frame .cam-motif,.cam-photo-frame .cam-corner{animation:none}}
-@media(max-height:550px){#scene>.byu-cam-frame.cam-photo-frame{--cam-height:40vh}#scene:has(.roar-game-hud)>.byu-cam-frame.cam-photo-frame{--cam-height:24vh}.fan-grid[data-count="2"] .byu-cam-frame.cam-photo-frame{--cam-height:26vh}}
-</style></head><body><div id="app"></div><script src="/byu/vendor/qrcode.js?v=arcade-pro-17"></script><script src="/byu/relay-config.js?v=arcade-pro-17"></script><script src="/byu/relay-client.js?v=arcade-pro-17"></script><script src="/byu/stadium-media.js?v=arcade-pro-17"></script><script src="/byu/motion.js?v=arcade-pro-17"></script><script src="/byu/cue-settings.js?v=arcade-pro-17"></script><script src="/byu/game-day-modes.js?v=arcade-pro-17"></script><script src="/byu/cloud-controls.js?v=arcade-pro-17"></script><script src="/byu/youtube.js?v=arcade-pro-17"></script><script src="/byu/soundboard.js?v=arcade-pro-17"></script><script src="/byu/arcade-art.js?v=arcade-pro-17"></script><script src="/byu/spectator.js?v=arcade-pro-17"></script><script src="/byu/chat.js?v=arcade-pro-17"></script><script src="/byu/roar.js?v=arcade-pro-17"></script><script src="/byu/cam-frames.js?v=photo-frames-18"></script><script src="/byu/director-local.js?v=arcade-pro-17"></script><script src="/byu/alexa.js?v=arcade-pro-17"></script><script src="/byu/transfer.js?v=arcade-pro-17"></script><script src="/byu/av-library.js?v=arcade-pro-17"></script><script>
+
+/* Mascot cutout broadcast overlays: no rectangular photo header or letterbox frame. */
+.byu-cam-frame.cam-cut-frame{--cam-ratio:1.333333;--cam-height:49vh;--cam-accent:#9edaff;--cam-bg:#003da5;--cam-dark:#061a3e;position:relative;display:block;isolation:isolate;box-sizing:border-box;width:min(84%,calc(var(--cam-ratio) * var(--cam-height)));max-width:84%;min-width:0;margin:20px auto 23px;flex:0 0 auto;align-self:center;border:0;border-radius:0;overflow:visible;background:none;box-shadow:none;container-type:inline-size}
+#scene>.byu-cam-frame.cam-cut-frame{--cam-height:48vh;width:min(82%,calc(var(--cam-ratio) * var(--cam-height)));max-width:82%;flex-shrink:0}
+#scene:has(.roar-game-hud)>.byu-cam-frame.cam-cut-frame{--cam-height:27vh;width:min(82%,calc(var(--cam-ratio) * var(--cam-height)))}
+.roar-camera>.byu-cam-frame.cam-cut-frame{--cam-height:53vh;max-width:84%}
+.fan-tile>.byu-cam-frame.cam-cut-frame{--cam-height:19vh;width:min(80%,calc(var(--cam-ratio) * var(--cam-height)));max-width:80%;border:0;margin:13px auto 16px}
+.fan-grid[data-count="2"] .byu-cam-frame.cam-cut-frame{--cam-height:31vh}
+.fan-grid:has(.cam-cut-frame){align-items:start;justify-items:center;overflow:visible;padding:6px 6px 12px}
+.fan-tile:has(.cam-cut-frame){width:100%;background:transparent;border:0;align-items:center;overflow:visible}
+.byu-cam-frame.cam-cut-frame .cam-stage{position:relative;width:100%;height:auto;aspect-ratio:var(--cam-ratio);max-height:none;min-height:0;display:block;overflow:hidden;background:#001538;border:0;border-radius:5px;box-shadow:0 0 0 2px var(--cam-accent),0 0 22px color-mix(in srgb,var(--cam-accent) 35%,transparent)}
+.byu-cam-frame.cam-cut-frame .cam-stage>video,.byu-cam-frame.cam-cut-frame .cam-stage>img.spectator-frame{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;max-width:none;max-height:none;aspect-ratio:auto;object-fit:contain;object-position:center;transform:none;margin:0}
+.cam-cut-frame .cam-waiting{position:absolute;inset:0;display:grid;place-items:center;color:#a1b6d1;font-size:clamp(9px,3cqw,18px);letter-spacing:.15em;font-weight:800;background:radial-gradient(ellipse,#123c74,#001538);pointer-events:none}
+.cam-cut-frame[data-ready="true"] .cam-waiting{display:none}
+.cam-cut-frame:not([data-ready="true"]) .cam-live{visibility:hidden}
+.cam-cut-frame .cam-edge-art{position:absolute;inset:0;pointer-events:none;border:2px solid var(--cam-accent);border-radius:5px;z-index:1}
+.cam-cut-frame .cam-edge-art:before,.cam-cut-frame .cam-edge-art:after{content:"";position:absolute;width:30%;height:25%;background:linear-gradient(135deg,var(--cam-accent) 0 9%,var(--cam-bg) 10% 24%,transparent 25%);clip-path:polygon(0 0,100% 0,36% 15%,13% 100%,0 100%);top:-2px;left:-2px}
+.cam-cut-frame .cam-edge-art:after{top:auto;left:auto;bottom:-2px;right:-2px;transform:rotate(180deg)}
+.cam-cut-frame .cam-cut-hero{position:absolute;left:-11%;bottom:-3%;width:42%;height:65%;z-index:5;pointer-events:none;filter:drop-shadow(2px 3px 0 var(--cam-accent)) drop-shadow(0 8px 9px #000a)}
+.cam-cut-frame .cam-cutout{display:block;width:100%;height:100%;overflow:visible}
+.cam-cut-frame[data-portrait="true"] .cam-cut-hero{width:49%;height:52%;left:-16%}
+.cam-cut-frame .cam-cut-title{position:absolute;top:-19px;right:-2%;display:flex;align-items:center;justify-content:center;gap:5px;max-width:100%;padding:5px 12px 6px 20px;z-index:6;background:linear-gradient(100deg,var(--cam-bg),var(--cam-dark));clip-path:polygon(7% 0,100% 0,96% 100%,0 100%);border-bottom:2px solid var(--cam-accent);filter:drop-shadow(0 3px 5px #0009)}
+.cam-cut-frame .cam-name{font-size:clamp(12px,5cqw,34px);white-space:nowrap;line-height:1.05;letter-spacing:.015em;font-style:italic;font-weight:1000;text-align:center;flex:none}
+.cam-cut-frame .cam-logo{width:clamp(19px,8cqw,44px);height:clamp(13px,4.5cqw,24px);object-fit:contain;flex:none}
+.cam-cut-frame .cam-live{font-size:clamp(6px,1.6cqw,10px);padding:2px 3px;color:#fff;background:#bb2346;white-space:nowrap}
+.cam-cut-frame .cam-cut-ribbon{position:absolute;bottom:-15px;right:-3%;max-width:77%;z-index:6;clip-path:polygon(10% 0,100% 0,93% 100%,0 100%);background:linear-gradient(105deg,var(--cam-accent),var(--cam-bg) 14%,var(--cam-dark));border-top:2px solid var(--cam-accent);padding:5px 14px 6px 23px;font-size:clamp(9px,3.5cqw,20px);font-weight:950;font-style:italic;letter-spacing:.06em;line-height:1.1;color:#fff;text-shadow:0 2px 4px #000}
+.cam-cut-frame .cam-cut-fx{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:visible}
+.cam-cut-frame .cam-fx-mark{position:absolute;right:calc(-4% + mod(var(--i),2)*8%);top:calc(12% + var(--i)*13%);font-size:clamp(13px,6cqw,38px);line-height:1;color:var(--cam-accent);text-shadow:0 0 12px var(--cam-accent),0 2px 5px #000;opacity:.8;animation:cam-mark-drift 2.8s ease-in-out infinite;animation-delay:calc(var(--i)*-.44s)}
+.cam-cut-frame .cam-fx-mark:nth-child(2n){right:-5%;transform:rotate(12deg)}
+.cam-cut-frame .cam-fx-mark:nth-child(2n+1){right:2%}
+.cam-cut-frame .cam-eq{position:absolute;left:30%;bottom:4%;display:flex;align-items:end;gap:3px;height:13%;width:18%}
+.cam-cut-frame .cam-eq b{flex:1;height:65%;background:linear-gradient(0deg,#456aff,var(--cam-accent));border-radius:2px;transform-origin:bottom;animation:cam-eq-bounce .7s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-.13s)}
+.cam-cut-frame .cam-roar-ring{position:absolute;left:12%;bottom:24%;width:34%;aspect-ratio:1;border:2px solid var(--cam-accent);border-radius:50%;animation:cam-roar-pulse 2s ease-out infinite;animation-delay:calc(var(--i)*-.65s)}
+.cam-cut-frame .cam-slash{position:absolute;right:-3%;bottom:12%;width:19%;height:24%;display:flex;gap:5px;transform:rotate(25deg)}
+.cam-cut-frame .cam-slash b{width:22%;height:100%;clip-path:polygon(45% 0,100% 20%,60% 100%,0 78%);background:linear-gradient(0deg,transparent,var(--cam-accent));filter:drop-shadow(0 0 4px var(--cam-accent))}
+.cam-cut-frame.cam-dance{--cam-accent:#75f9ef;--cam-bg:#5336bc;--cam-dark:#141040}
+.cam-cut-frame.cam-dance .cam-cut-hero{width:49%;height:76%;left:-14%}
+.cam-cut-frame.cam-kiss{--cam-accent:#ff9bbf;--cam-bg:#b01c63;--cam-dark:#420e3a}
+.cam-cut-frame.cam-kiss .cam-cut-hero{height:51%;width:35%;left:-10%;filter:drop-shadow(1px 2px 0 #fff) drop-shadow(0 0 8px #ff8ab7)}
+.cam-cut-frame.cam-kiss[data-portrait="true"] .cam-cut-hero{height:49%;width:44%;left:-13%}
+.cam-cut-frame.cam-kiss .cam-edge-art{border-radius:17px;box-shadow:inset 0 0 12px #ff8ab744}
+.cam-cut-frame.cam-kiss .cam-edge-art:before,.cam-cut-frame.cam-kiss .cam-edge-art:after{display:none}
+.cam-cut-frame.cam-kiss .cam-fx-mark{font-size:clamp(18px,8cqw,45px)}
+.cam-cut-frame.cam-roar{--cam-accent:#ffd56b;--cam-bg:#1649b0;--cam-dark:#091638}
+.cam-cut-frame.cam-roar .cam-cut-hero{height:72%;width:47%;left:-15%}
+.cam-cut-frame.cam-flex{--cam-accent:#ffdc79;--cam-bg:#003da5;--cam-dark:#121827}
+.cam-cut-frame.cam-flex .cam-cut-hero{height:66%;width:48%;left:-13%}
+.cam-cut-frame.cam-compact .cam-cut-title{top:-11px;padding:3px 7px 3px 12px}
+.cam-cut-frame.cam-compact .cam-name{font-size:clamp(8px,4.7cqw,18px)}
+.cam-cut-frame.cam-compact .cam-cut-ribbon{bottom:-10px;font-size:clamp(7px,3cqw,13px);padding:3px 9px 3px 15px}
+.cam-cut-frame.cam-compact .cam-live{display:none}
+@keyframes cam-mark-drift{0%,100%{opacity:.45;translate:0 2px}50%{opacity:1;translate:0 -7px}}
+@keyframes cam-eq-bounce{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+@keyframes cam-roar-pulse{from{transform:scale(.6);opacity:.8}to{transform:scale(1.7);opacity:0}}
+@media(prefers-reduced-motion:reduce){.cam-cut-frame .cam-fx-mark,.cam-cut-frame .cam-eq b,.cam-cut-frame .cam-roar-ring{animation:none}}
+@media(max-height:550px){#scene>.byu-cam-frame.cam-cut-frame{--cam-height:38vh}#scene:has(.roar-game-hud)>.byu-cam-frame.cam-cut-frame{--cam-height:22vh}.fan-grid[data-count="2"] .byu-cam-frame.cam-cut-frame{--cam-height:24vh}}
+</style></head><body><div id="app"></div><script src="/byu/vendor/qrcode.js?v=arcade-pro-17"></script><script src="/byu/relay-config.js?v=arcade-pro-17"></script><script src="/byu/relay-client.js?v=arcade-pro-17"></script><script src="/byu/stadium-media.js?v=arcade-pro-17"></script><script src="/byu/motion.js?v=arcade-pro-17"></script><script src="/byu/cue-settings.js?v=arcade-pro-17"></script><script src="/byu/game-day-modes.js?v=arcade-pro-17"></script><script src="/byu/cloud-controls.js?v=arcade-pro-17"></script><script src="/byu/youtube.js?v=arcade-pro-17"></script><script src="/byu/soundboard.js?v=arcade-pro-17"></script><script src="/byu/arcade-art.js?v=arcade-pro-17"></script><script src="/byu/spectator.js?v=arcade-pro-17"></script><script src="/byu/chat.js?v=arcade-pro-17"></script><script src="/byu/roar.js?v=arcade-pro-17"></script><script src="/byu/cam-frames.js?v=cutout-frames-19"></script><script src="/byu/director-local.js?v=arcade-pro-17"></script><script src="/byu/alexa.js?v=arcade-pro-17"></script><script src="/byu/transfer.js?v=arcade-pro-17"></script><script src="/byu/av-library.js?v=arcade-pro-17"></script><script>
 const $=s=>document.querySelector(s), asset=n=>'/byu/assets/'+n+'.webp', photo=n=>`--photo:url('${asset(n)}')`, esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const events={pregame:['RISE & SHOUT','WELCOME TO HORST FAMILY STADIUM','IMG_0821','IMG_0835','IMG_0823'],kickoff:['IT’S GAME TIME','LET’S GO COUGARS','IMG_0835','IMG_0830'],touchdown:['TOUCHDOWN!','RISE AND SHOUT','IMG_0820','IMG_0816','IMG_0819','IMG_0830'],first:['FIRST DOWN!','THAT’S ANOTHER COUGAR FIRST DOWN','IMG_0818','IMG_0838(1)','IMG_0837'],defense:['DEFENSE!','MAKE SOME NOISE','IMG_0817','IMG_0820','IMG_0808'],third:['THIRD DOWN','ON YOUR FEET','IMG_0820','IMG_0840','IMG_0809'],interception:['PICKED OFF!','COUGAR BALL','IMG_0808','IMG_0831'],sack:['SACK!','COUGAR DEFENSE','IMG_0813','IMG_0840'],fumble:['FUMBLE RECOVERY!','COUGAR BALL','IMG_0808','IMG_0831'],downs:['TURNOVER ON DOWNS!','COUGAR DEFENSE','IMG_0813','IMG_0840'],blocked:['BLOCKED KICK!','COUGAR SPECIAL TEAMS','IMG_0816','IMG_0835'],bigplay:['BIG PLAY!','RISE & SHOUT','IMG_0820','IMG_0819'],field:['IT’S GOOD!','COUGAR FIELD GOAL','IMG_0816','IMG_0836'],fourth:['FOURTH QUARTER','STAND UP • SWAY TOGETHER','IMG_0821','IMG_0815'],halftime:['HALFTIME','COSMO ARCADE IS OPEN','IMG_0822','IMG_0824'],victory:['COUGARS WIN!','RISE & SHOUT','IMG_0819','IMG_0821','IMG_0818'],penalty:['FLAG ON THE PLAY','COUGAR NATION','IMG_0840','IMG_0839'],stats:['GAME STATS','LIVE SCORE APPEARS WHEN AVAILABLE','IMG_0832'],scoreboard:['COUGAR FOOTBALL','HORST FAMILY STADIUM','IMG_0821','IMG_0826'],stop:['COUGAR FOOTBALL','EFFECTS STOPPED','IMG_0821']};
 const defaults={event:'pregame',byu:0,opp:0,opponent:'OPP',quarter:'Q1',clock:'15:00',photo:'IMG_0821',stamp:0,game:'',duration:60};let state={...defaults};try{state={...state,...JSON.parse(localStorage.getItem('byu-state')||'{}')}}catch{};const secureRemote=!!window.ByuRelay?.configured();const channel=secureRemote?null:new BroadcastChannel('horst-byu-local-v1');let peer,dc,gameLoop,gameInput,gameEnd,audio,clipURLs={},shortcutMap={};try{shortcutMap=JSON.parse(localStorage.getItem('byu-shortcuts')||'{}')}catch{};let role=new URLSearchParams(location.search).get('view')||(/projector\/?$/.test(location.pathname)?'projector':/control\/?$/.test(location.pathname)?'control':/camera\/?$/.test(location.pathname)?'camera':/reaction\/?$/.test(location.pathname)?'reaction':/join\/?$/.test(location.pathname)?'guest':'control');
