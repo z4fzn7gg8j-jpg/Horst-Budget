@@ -1,0 +1,6 @@
+# Indiana rematch and kickoff countdown
+
+- Indiana's [official series note](https://iuhoosiers.com/news/2026/12/12/football-gameday-at-byu-college-football-playoff-first-round) confirms the schools' only previous meeting, a 38–37 Indiana win in the 1979 Holiday Bowl. BYU's [bowl recap](https://byucougars.com/byu-bowl-games-6) records the 62-yard punt return and score change. The upcoming first-round game is BYU's [first CFP appearance](https://byucougars.com/news/2026/12/06/no-8-byu-to-host-no-9-indiana-in-first-round-of-college-football-playoff). These were two postseason meetings, not two CFP meetings. The current game has no result.
+- The 1979, 2026 and turning-point chapters run automatically in the Indiana pregame rotation. **Indiana Rematch** plays all three immediately (18 seconds each). It only exists as an active presentation for the exact verified event. A different matchup keeps the normal show.
+- The projector kickoff clock is a single ribbon display, outside the rotating graphics. It remains in place during guest modes, manual slides and the TV-delay hold. It is calculated against scheduled kickoff, never from the time a slide started. At zero it stays at 00:00 until actual ESPN/host handoff.
+- **Open the small countdown window** (under Pregame Director) opens the compact view at `/byu/companion/`.
