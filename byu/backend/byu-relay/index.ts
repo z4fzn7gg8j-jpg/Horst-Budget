@@ -28,16 +28,48 @@ async function networkOwner(b){
  const k=await crypto.subtle.importKey('raw',enc.encode(proxyKey),{name:'HMAC',hash:'SHA-256'},false,['verify']);
  const signature=Uint8Array.from(b.proof.match(/../g),x=>parseInt(x,16));
  if(!await crypto.subtle.verify('HMAC',k,signature,enc.encode('open:'+b.network+':'+b.role+':'+b.timestamp)))fail(403,'Network connection required');
- if(b.network===owner)fail(403,'Invalid network');
+ if(b.network===owner||b.network===CLOUD_SENDER)fail(403,'Invalid network');
  return b.network;
 }
 async function relay(p,kind,payload,toRole,toId=null){await db('byu_stadium_messages','','POST',{session_id:p.sid,from_id:p.id,to_role:toRole,to_id:toId,kind,payload})}
 function validateActivity(b,p){const a=b.payload||{};if(!uuid.test(a.id)||!([...games,...cams].includes(a.kind))||typeof a.name!=='string'||!a.name.trim()||a.name.length>20)fail(400,'Invalid activity');const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;const game=games.includes(a.kind);if(game&&![30,60,90].includes(a.duration))fail(400,'Invalid duration');if(a.score!=null&&!integer(a.score,0,100000))fail(400,'Invalid score');if(a.seconds!=null&&!integer(a.seconds,0,90))fail(400,'Invalid time');return {id:a.id,member:p.id,kind:a.kind,name:a.name.trim(),duration:game?a.duration:0,score:game?a.score??0:null,seconds:game?a.seconds??a.duration:null,finished:game&&a.finished?Date.now():null}}
+const CLOUD_ROOM='1ab89cb6-dab0-4c30-9ac1-38c386cfa031',CLOUD_SENDER='86a83b12-2fb7-4c8b-a4f9-991995314ac2';
+const cloudActions=['normal','resume','next','clear','hold','cue','mute','sound','leaderboard','preview'];
+function cueConfig(a){const v=a.config||{};const config={duration:Number.isInteger(v.duration)&&v.duration>=0&&v.duration<=120?v.duration:undefined,graphic:typeof v.graphic==='string'&&(/^IMG_\d{4}(?:\(1\))?$/.test(v.graphic)||['rotate','uploaded'].includes(v.graphic))?v.graphic:undefined,sound:cues.includes(v.sound)||v.sound==='none'||typeof v.sound==='string'&&/^custom[a-z0-9]{12}$/.test(v.sound)?v.sound:undefined,videoKey:typeof v.videoKey==='string'&&/^custom[a-z0-9]{12}$/.test(v.videoKey)?v.videoKey:undefined,videoMode:['muted','av','audio'].includes(v.videoMode)?v.videoMode:undefined,animation:['default','confetti','logo','fireworks','cosmo','spotlights','pulse','grand','none'].includes(v.animation)?v.animation:undefined,lettering:['impact','shake','glow','slide','none'].includes(v.lettering)?v.lettering:undefined,title:typeof v.title==='string'?v.title.slice(0,42):undefined,subtitle:typeof v.subtitle==='string'?v.subtitle.slice(0,80):undefined,capture:typeof v.capture==='boolean'?v.capture:undefined,replay:typeof v.replay==='boolean'?v.replay:undefined,returnTo:v.returnTo==='billboard'?'billboard':'activity'};return config}
+async function cloud(b){
+ await rate('global',1800);
+ if(b.op==='cloud_send'){
+  await rate('cloud-send',90);
+  const a=b.payload||{};
+  if(!cloudActions.includes(a.action)||(['cue','sound','preview'].includes(a.action)&&!(cues.includes(a.key)||(typeof a.key==='string'&&/^custom[a-z0-9]{12}$/.test(a.key)))))fail(400,'Invalid cloud command');
+  const config={...cueConfig(a),capture:false,replay:false};
+  const rows=await db('byu_stadium_messages','','POST',{session_id:CLOUD_ROOM,from_id:CLOUD_SENDER,to_role:'projector',kind:'command',payload:{action:a.action,key:a.key||null,value:!!a.value,config}});
+  if(!rows[0]?.id)fail(503,'Command not saved');
+  return {ok:true,id:rows[0].id};
+ }
+ if(b.op==='cloud_poll'){
+  if(!['host','projector'].includes(b.role))fail(400,'Invalid cloud role');
+  await rate('cloud-poll-'+b.role,600);
+  const after=Number(b.after||0);if(!Number.isSafeInteger(after)||after<0)fail(400,'Invalid cursor');
+  const isProjector=b.role==='projector';
+  const q={session_id:'eq.'+CLOUD_ROOM,to_role:'eq.'+b.role,kind:'eq.'+(isProjector?'command':'reaction-status'),id:'gt.'+after,created_at:'gt.'+new Date(Date.now()-(isProjector?15000:20000)).toISOString(),order:'id.asc',limit:'100',select:'id,kind,payload,created_at'};
+  return {messages:await db('byu_stadium_messages',qs(q))};
+ }
+ if(b.op==='cloud_ack'){
+  await rate('cloud-ack',180);
+  const ack=Number(b.ack||0);if(!Number.isSafeInteger(ack)||ack<0)fail(400,'Invalid acknowledgement');
+  if(ack){const rows=await db('byu_stadium_messages',qs({session_id:'eq.'+CLOUD_ROOM,id:'eq.'+ack,kind:'eq.command',limit:'1',select:'id'}));if(!rows[0])fail(404,'Command expired')}
+  await db('byu_stadium_messages','','POST',{session_id:CLOUD_ROOM,from_id:CLOUD_SENDER,to_role:'host',kind:'reaction-status',payload:{device:'cloud-projector',active:true,ack}});
+  return {ok:true};
+ }
+ fail(400,'Invalid cloud request');
+}
 Deno.serve(async req=>{if(req.headers.get('Origin')&&req.headers.get('Origin')!==origin)return new Response('Forbidden',{status:403});if(req.method==='OPTIONS')return new Response(null,{status:204,headers});try{
 if(req.method==='GET'){if(!url||!service)fail(503,'Stadium service not configured');await loadConfig();return new Response(JSON.stringify({status:'ready',service:'byu-stadium'}),{headers})}if(req.method!=='POST')fail(405,'POST required');if(!url||!service)fail(503,'Stadium service not configured');await loadConfig();
 if(Number(req.headers.get('content-length')||0)>70000)fail(413,'Message too large');const raw=await req.text();if(raw.length>70000)fail(413,'Message too large');const b=JSON.parse(raw);
 let out;
-if(b.op==='open'){
+if(['cloud_send','cloud_poll','cloud_ack'].includes(b.op)){out=await cloud(b);}
+else if(b.op==='open'){
  const uid=await networkOwner(b);await guard({role:'open',id:uid},12);let now=new Date().toISOString();
  await db('byu_stadium_sessions',qs({owner_id:'eq.'+uid,closed_at:'is.null',expires_at:'lte.'+now}),'PATCH',{closed_at:now});
  let rows=await db('byu_stadium_sessions',qs({owner_id:'eq.'+uid,closed_at:'is.null',expires_at:'gt.'+now,order:'created_at.desc',limit:'1'}));
@@ -60,7 +92,7 @@ if(b.op==='open'){
  const k=b.kind,a=b.payload||{};
  if(p.role==='host'&&k==='command'){
  if(!actions.includes(a.action)||(['cue','sound','preview'].includes(a.action)&&!(cues.includes(a.key)||(typeof a.key==='string'&&/^custom[a-z0-9]{12}$/.test(a.key)))))fail(400,'Invalid command');
- const v=a.config||{};const config={duration:Number.isInteger(v.duration)&&v.duration>=0&&v.duration<=120?v.duration:undefined,graphic:typeof v.graphic==='string'&&(/^IMG_\d{4}(?:\(1\))?$/.test(v.graphic)||['rotate','uploaded'].includes(v.graphic))?v.graphic:undefined,sound:cues.includes(v.sound)||v.sound==='none'||typeof v.sound==='string'&&/^custom[a-z0-9]{12}$/.test(v.sound)?v.sound:undefined,videoKey:typeof v.videoKey==='string'&&/^custom[a-z0-9]{12}$/.test(v.videoKey)?v.videoKey:undefined,videoMode:['muted','av','audio'].includes(v.videoMode)?v.videoMode:undefined,animation:['default','confetti','logo','fireworks','cosmo','spotlights','pulse','grand','none'].includes(v.animation)?v.animation:undefined,lettering:['impact','shake','glow','slide','none'].includes(v.lettering)?v.lettering:undefined,title:typeof v.title==='string'?v.title.slice(0,42):undefined,subtitle:typeof v.subtitle==='string'?v.subtitle.slice(0,80):undefined,capture:typeof v.capture==='boolean'?v.capture:undefined,replay:typeof v.replay==='boolean'?v.replay:undefined,returnTo:v.returnTo==='billboard'?'billboard':'activity'};await relay(p,k,{action:a.action,key:a.key||null,value:!!a.value,config},'projector');
+ const config=cueConfig(a);await relay(p,k,{action:a.action,key:a.key||null,value:!!a.value,config},'projector');
  }else if(p.role==='guest'&&(k==='activity'||k==='leave')){
  const payload=k==='activity'?validateActivity(b,p):{id:a.id,member:p.id};if(!uuid.test(payload.id))fail(400,'Invalid activity');
  await db('byu_stadium_messages','','POST',['host','projector'].map(to_role=>({session_id:p.sid,from_id:p.id,to_role,kind:k,payload})));
