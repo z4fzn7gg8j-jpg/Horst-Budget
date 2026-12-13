@@ -55,9 +55,3 @@ if (document.fullscreenEnabled) {
 }
 show(0);
 
-const previews = document.querySelectorAll('.sound-preview audio');
-for (const player of previews) player.addEventListener('play', () => {
-  for (const other of previews) if (other !== player) other.pause();
-});
-
-if(location.hash === '#sound-check') { get('sound-check').open = true; get('sound-check').scrollIntoView(); }

@@ -59,7 +59,7 @@ const art=[
 ];
 const bestKey='byu-call-the-drive-best-v1';
 let drive=[],snap=0,score=0,answered=false,history=[],currentPlate='';
-function getBest(){try{return Number(sessionStorage.getItem(bestKey))||0}catch{return 0}}
+function getBest(){try{return Number(localStorage.getItem(bestKey))||0}catch{return 0}}
 function selectPhoto(name){
   if(name===currentPlate)return;
   currentPlate=name;const [file,credit,source,position]=credits[name];
@@ -125,13 +125,13 @@ function choose(idx,selected){
   get('next').hidden=false;scoreboard();get('next').focus({preventScroll:true});
 }
 function finish(){
-  const prior=getBest();try{sessionStorage.setItem(bestKey,String(Math.max(score,prior)))}catch{}
-  delete get('stadium').dataset.result;get('feed').textContent='POST-DRIVE REPORT · LOCAL RECORD';
+  const prior=getBest();try{localStorage.setItem(bestKey,String(Math.max(score,prior)));const key='byu-drive-top-scores-v1',rows=JSON.parse(localStorage.getItem(key)||'[]');rows.push({name:sessionStorage.getItem('byu-guest-name')||'Cougar Fan',kind:'Call the Drive',score});localStorage.setItem(key,JSON.stringify(rows.sort((a,b)=>b.score-a.score).slice(0,3)))}catch{}
+  delete get('stadium').dataset.result;get('feed').textContent='DRIVE COMPLETE';
   selectPhoto(score===4?'finish':score>=2?'field':'defense');
   get('stageCopy').textContent=score===4?'A drive worth replaying.':'Hand off the headset when you’re ready.';
   get('outcome').textContent=score===4?'TOUCHDOWN':score>=2?'FIELD GOAL RANGE':'DEFENSE HOLDS';
   get('result').textContent=score+' / '+drive.length+' calls';
-  get('judgment').textContent=(score===4?'You read the defense all the way down the field.':score>=2?'You put points within reach. Replay the same looks or face a new lineup.':'The defense won this drive. Try a rematch and adjust your reads.')+' Best this session: '+Math.max(score,prior)+'/4.';
+  get('judgment').textContent=(score===4?'You read the defense all the way down the field.':score>=2?'You put points within reach. Replay the same looks or face a new lineup.':'The defense won this drive. Try a rematch and adjust your reads.')+' All-time best: '+Math.max(score,prior)+'/4.';
   get('recap').replaceChildren(...history.map(h=>{
     const line=document.createElement('li');line.dataset.result=h.result;
     line.textContent=h.situation+' · '+h.choice+' · '+(h.result==='hit'?'good read':'missed read');return line;
@@ -147,4 +147,4 @@ get('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(text);get('shareStatus').textContent='Result copied.'}
   catch{get('shareStatus').textContent=text;}
 };
-if(getBest())get('best').textContent='Best this session: '+getBest()+'/4';
+if(getBest())get('best').textContent='All-time best: '+getBest()+'/4';

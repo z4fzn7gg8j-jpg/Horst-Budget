@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Stadium Archive | Horst Family Stadium</title>
+  <title>Explore the Stadium | Horst Family Stadium</title>
   <link rel="stylesheet" href="/byu/broadcast-booth.css?v=1">
   <style>
     *{box-sizing:border-box}body{margin:0;background:#070e19;color:#eef4ff;font:16px/1.45 system-ui,sans-serif}
@@ -12,20 +12,20 @@
     header a{color:#eef4ff;text-decoration:none}main{max-width:1800px;margin:auto}
     h1,h2{margin:0;text-transform:uppercase;font-weight:950;letter-spacing:-.05em}h1{font-style:italic}
     button{font:inherit;color:inherit;cursor:pointer}a:focus-visible,button:focus-visible{outline:2px solid #d4e5ff;outline-offset:3px}
-    .sound-check{margin-top:30px;padding-top:16px;border-top:1px solid #acc8ed29}
-    .sound-check summary{cursor:pointer;font-weight:800;padding:6px 0}
-    .sound-preview{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:10px 0}
-    .sound-preview audio{width:min(275px,100%);height:42px}
-    .sound-preview strong{min-width:140px}
+
+
+
+
+
     .archive-credit{color:#b3c3da;font-size:13px}.archive-shell figcaption p{margin:8px 0}
   </style>
-  <script src="archive.js?v=gallery-2" defer></script>
+  <script src="archive.js?v=photos-only-3" defer></script>
 </head>
 <body>
   <div id="app">
-    <header><a href="/byu/">Horst Family Stadium</a></header>
+    <header><a href="/byu/join/">← Guest activities</a> · Horst Family Stadium</header>
     <main class="archive-shell">
-      <div class="archive-head"><div class="eyebrow">Field notes / Photo edition</div><h1>Stadium Archive</h1><p><a href="/byu/break/">Commercial break: Call the Drive</a></p></div>
+      <div class="archive-head"><div class="eyebrow">Field notes / Photo edition</div><h1>Explore the Stadium</h1><p>Explore LaVell Edwards Stadium through game-day photography and historical images.</p></div>
       <figure class="archive-stage">
         <img id="archivePhoto" src="/byu/assets/pressbox/stadium-wasatch.webp" alt="LaVell Edwards Stadium and the Wasatch Mountains">
         <figcaption aria-live="polite" aria-atomic="true">
@@ -39,21 +39,7 @@
         <button id="archiveFull" type="button" hidden>Fullscreen</button>
       </div>
       <nav class="archive-rail" aria-label="Archive photos" id="archiveRail"></nav>
-      <details class="sound-check" id="sound-check">
-        <summary>Sound check · original stadium cues</summary>
-        <p>Recorded crowd reactions, claps, and a few low field impacts. No chimes or music. Preview here, or add the eight-cue pack in the <a href="/byu/av/">Audio &amp; Video Center</a>. Nothing is assigned automatically.</p>
-        <p><a download href="/byu/assets/pressbox/stadium-celebration-sound-pack.json">Download the stadium-only sound pack</a></p>
-        <div class="sound-preview"><strong>Touchdown · End Zone Roar</strong><audio preload="none" controls src="/byu/assets/pressbox/end-zone-roar.mp3" aria-label="End Zone Roar preview"></audio><a download href="/byu/assets/pressbox/end-zone-roar.mp3">Download End Zone Roar</a></div>
-        <div class="sound-preview"><strong>Turnover · Crowd Turn</strong><audio preload="none" controls src="/byu/assets/pressbox/crowd-turn.mp3" aria-label="Crowd Turn preview"></audio><a download href="/byu/assets/pressbox/crowd-turn.mp3">Download Crowd Turn</a></div>
-        <div class="sound-preview"><strong>Sack · Pads Hit</strong><audio preload="none" controls src="/byu/assets/pressbox/pads-hit.mp3" aria-label="Pads Hit preview"></audio><a download href="/byu/assets/pressbox/pads-hit.mp3">Download Pads Hit</a></div>
-        <div class="sound-preview"><strong>Field goal · Uprights Cheer</strong><audio preload="none" controls src="/byu/assets/pressbox/uprights-cheer.mp3" aria-label="Uprights Cheer preview"></audio><a download href="/byu/assets/pressbox/uprights-cheer.mp3">Download Uprights Cheer</a></div>
-        <div class="sound-preview"><strong>Victory · Stands Erupt</strong><audio preload="none" controls src="/byu/assets/pressbox/victory-roar.mp3" aria-label="Stands Erupt preview"></audio><a download href="/byu/assets/pressbox/victory-roar.mp3">Download Stands Erupt</a></div>
-        <div class="sound-preview"><strong>Fourth-down stop · Stands Surge</strong><audio preload="none" controls src="/byu/assets/pressbox/short-yardage-stop.mp3" aria-label="Stands Surge preview"></audio><a download href="/byu/assets/pressbox/short-yardage-stop.mp3">Download Stands Surge</a></div>
-        <div class="sound-preview"><strong>Scoring · Stadium Boom and Crowd</strong><audio preload="none" controls src="/byu/assets/pressbox/scoring-boom.mp3" aria-label="Scoring · Stadium Boom and Crowd preview"></audio><a download href="/byu/assets/pressbox/scoring-boom.mp3">Download Scoring · Stadium Boom and Crowd</a></div>
-        <div class="sound-preview"><strong>Defense · Third-Down Roar</strong><audio preload="none" controls src="/byu/assets/pressbox/third-down-roar.mp3" aria-label="Defense · Third-Down Roar preview"></audio><a download href="/byu/assets/pressbox/third-down-roar.mp3">Download Defense · Third-Down Roar</a></div>
-        <div class="sound-preview"><strong>Fourth quarter · Y-Clap Drum and Claps</strong><audio preload="none" controls src="/byu/assets/pressbox/y-clap.mp3" aria-label="Fourth quarter · Y-Clap Drum and Claps preview"></audio><a download href="/byu/assets/pressbox/y-clap.mp3">Download Fourth quarter · Y-Clap Drum and Claps</a></div>
-        <p class="archive-credit">Crowd recording: <a href="https://commons.wikimedia.org/wiki/File:WWS_FootballAustriavs.Sweden.ogg">Work With Sounds / Torsten Nilsson</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Clapping: <a href="https://commons.wikimedia.org/wiki/File:Clapping_hurray_(cropped).oga">starlite</a> (public domain). Drums: Clngre via Wikimedia Commons (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>). Edited and mixed; not BYU recordings.</p>
-      </details>
+      
       <p class="archive-credit">An unofficial family fan project. Photographs were resized and converted to WebP. All credits apply to the individual images.</p>
     </main>
   </div>
